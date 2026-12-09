@@ -8,9 +8,9 @@ use std::collections::HashMap;
 use lecteurs_ea::dxt;
 use lecteurs_ea::fpm::Modele;
 use lecteurs_ea::maillages_ue;
-use lecteurs_ea::{palette, paquet_ue};
 use lecteurs_ea::peau::{self, Influence};
 use lecteurs_ea::ue::{self, AnimationUe1, AnimationUe2};
+use lecteurs_ea::{palette, paquet_ue};
 use pyo3::exceptions::PyValueError;
 use pyo3::prelude::*;
 use pyo3::types::{PyBytes, PyString, PyTuple};
@@ -98,13 +98,9 @@ fn position(v: i64) -> PyResult<usize> {
 ///   `(iq, ip, it, nq, npos, échelle, pas)` ;
 /// - les trois tableaux plats de clés : `(position, nombre)`.
 #[pyfunction]
-fn animation_ue1(
-    donnees: &[u8],
-    debut: i64,
-    fin: i64,
-    noms: usize,
-) -> PyResult<AnimUe1> {
-    let a = AnimationUe1::lire(donnees, position(debut)?, position(fin)?, noms).map_err(|e| PyValueError::new_err(e.0))?;
+fn animation_ue1(donnees: &[u8], debut: i64, fin: i64, noms: usize) -> PyResult<AnimUe1> {
+    let a =
+        AnimationUe1::lire(donnees, position(debut)?, position(fin)?, noms).map_err(|e| PyValueError::new_err(e.0))?;
     let mouvements = a
         .mouvements
         .into_iter()
@@ -126,7 +122,8 @@ fn animation_ue1(
 /// `maillages_ue2._pistes` décode).
 #[pyfunction]
 fn animation_ue2(donnees: &[u8], debut: i64, fin: i64, noms: usize) -> PyResult<(Vec<i64>, Vec<MouvementUe2>)> {
-    let a = AnimationUe2::lire(donnees, position(debut)?, position(fin)?, noms).map_err(|e| PyValueError::new_err(e.0))?;
+    let a =
+        AnimationUe2::lire(donnees, position(debut)?, position(fin)?, noms).map_err(|e| PyValueError::new_err(e.0))?;
     let mouvements = a
         .mouvements
         .into_iter()
@@ -142,14 +139,12 @@ fn animation_ue2(donnees: &[u8], debut: i64, fin: i64, noms: usize) -> PyResult<
     Ok((a.os, mouvements))
 }
 
-
 type Quat = (f64, f64, f64, f64);
 type FaceUe = ((usize, usize, usize), (Uv, Uv, Uv), usize);
 type OsUe = (i64, Quat, Point, usize);
 type InfluenceUe = (usize, usize, f64, Point);
 /// Textures, matériaux, points, faces, os, influences, origine, échelle, animation.
-type MaillageUe1 =
-    (Vec<i64>, Vec<(u32, i32)>, Vec<Point>, Vec<FaceUe>, Vec<OsUe>, Vec<InfluenceUe>, Point, Point, i64);
+type MaillageUe1 = (Vec<i64>, Vec<(u32, i32)>, Vec<Point>, Vec<FaceUe>, Vec<OsUe>, Vec<InfluenceUe>, Point, Point, i64);
 /// Références des matériaux, matériaux, points, faces, os, influences, repère, animation.
 type MaillageUe2 =
     (Vec<i64>, Vec<(u32, i32)>, Vec<Point>, Vec<FaceUe>, Vec<OsUe>, Vec<InfluenceUe>, (Quat, f64, Point), i64);
@@ -189,7 +184,9 @@ fn influences_ue(influences: &[Influence]) -> Vec<InfluenceUe> {
 #[pyfunction]
 fn maillage_ue1(py: Python<'_>, donnees: &[u8], debut: i64, fin: i64, noms: usize) -> PyResult<MaillageUe1> {
     let (debut, fin) = (position(debut)?, position(fin)?);
-    let m = py.detach(|| maillages_ue::MaillageUe1::lire(donnees, debut, fin, noms)).map_err(|e| PyValueError::new_err(e.0))?;
+    let m = py
+        .detach(|| maillages_ue::MaillageUe1::lire(donnees, debut, fin, noms))
+        .map_err(|e| PyValueError::new_err(e.0))?;
     Ok((
         m.textures,
         m.materiaux,
@@ -209,7 +206,9 @@ fn maillage_ue1(py: Python<'_>, donnees: &[u8], debut: i64, fin: i64, noms: usiz
 #[pyfunction]
 fn maillage_ue2(py: Python<'_>, donnees: &[u8], debut: i64, fin: i64, noms: usize) -> PyResult<MaillageUe2> {
     let (debut, fin) = (position(debut)?, position(fin)?);
-    let m = py.detach(|| maillages_ue::MaillageUe2::lire(donnees, debut, fin, noms)).map_err(|e| PyValueError::new_err(e.0))?;
+    let m = py
+        .detach(|| maillages_ue::MaillageUe2::lire(donnees, debut, fin, noms))
+        .map_err(|e| PyValueError::new_err(e.0))?;
     let r = m.repere;
     Ok((
         m.references,
@@ -284,9 +283,19 @@ fn cles_ue1<'py>(
     let pistes: Vec<ue::PisteUe1> = pistes
         .into_iter()
         // Échelle et pas sont des f32 du fichier, rendus en f64 par `animation_ue1` : retour exact.
-        .map(|(iq, ip, it, nq, npos, echelle, pas)| ue::PisteUe1 { iq, ip, it, nq, npos, echelle: echelle as f32, pas: pas as f32 })
+        .map(|(iq, ip, it, nq, npos, echelle, pas)| ue::PisteUe1 {
+            iq,
+            ip,
+            it,
+            nq,
+            npos,
+            echelle: echelle as f32,
+            pas: pas as f32,
+        })
         .collect();
-    let cles = py.detach(|| ue::cles_ue1(donnees, rotations, positions, temps, &pistes)).map_err(|e| PyValueError::new_err(e.0))?;
+    let cles = py
+        .detach(|| ue::cles_ue1(donnees, rotations, positions, temps, &pistes))
+        .map_err(|e| PyValueError::new_err(e.0))?;
     cles_py(py, cles)
 }
 
@@ -308,7 +317,9 @@ fn cles_ue2<'py>(
         .collect();
     let ((x, y, z, w), echelle, (a, b, c)) = repere;
     let repere = maillages_ue::Repere { rotation: [x, y, z, w], echelle, origine: [a, b, c] };
-    let cles = py.detach(|| ue::cles_ue2(donnees, &pistes, &racines, cadence, &repere)).map_err(|e| PyValueError::new_err(e.0))?;
+    let cles = py
+        .detach(|| ue::cles_ue2(donnees, &pistes, &racines, cadence, &repere))
+        .map_err(|e| PyValueError::new_err(e.0))?;
     cles_py(py, cles)
 }
 
@@ -335,7 +346,11 @@ fn par_rang<T: Copy>(n: usize, valeurs: Option<HashMap<i64, T>>) -> Vec<Option<T
 }
 
 impl Peau {
-    fn pose(&self, retouches: Option<HashMap<i64, Quat>>, locaux: Option<HashMap<i64, (Quat, Point)>>) -> Vec<([f64; 4], [f64; 3])> {
+    fn pose(
+        &self,
+        retouches: Option<HashMap<i64, Quat>>,
+        locaux: Option<HashMap<i64, (Quat, Point)>>,
+    ) -> Vec<([f64; 4], [f64; 3])> {
         let n = self.0.os.len();
         let retouches = par_rang(n, retouches);
         let locaux = par_rang(n, locaux);
@@ -379,7 +394,11 @@ impl Peau {
     /// (rotation, position) de chaque os dans le repère du modèle. Une retouche tourne l'os sur place,
     /// ses enfants avec lui ; `locaux` remplace sa rotation et sa position par rapport au parent.
     #[pyo3(signature = (retouches = None, locaux = None))]
-    fn monde(&self, retouches: Option<HashMap<i64, Quat>>, locaux: Option<HashMap<i64, (Quat, Point)>>) -> Vec<(Quat, Point)> {
+    fn monde(
+        &self,
+        retouches: Option<HashMap<i64, Quat>>,
+        locaux: Option<HashMap<i64, (Quat, Point)>>,
+    ) -> Vec<(Quat, Point)> {
         self.pose(retouches, locaux).into_iter().map(|(q, v)| (quat(q), point(v))).collect()
     }
 

@@ -100,7 +100,13 @@ pub struct Peau {
 
 impl Peau {
     /// Vérifie les os et les rangs des influences.
-    pub fn new(os: Vec<Os>, influences: Vec<Influence>, repos: Vec<Point>, origine: Point, echelle: Point) -> Resultat<Self> {
+    pub fn new(
+        os: Vec<Os>,
+        influences: Vec<Influence>,
+        repos: Vec<Point>,
+        origine: Point,
+        echelle: Point,
+    ) -> Resultat<Self> {
         verifier_os(&os)?;
         if influences.iter().any(|i| i.point >= repos.len() || i.os >= os.len()) {
             return erreur("influence hors des tableaux");
@@ -181,7 +187,10 @@ mod tests {
 
     #[test]
     fn rangs_verifies() {
-        let os = vec![Os { rotation: ID, position: [0.0; 3], parent: 0 }, Os { rotation: ID, position: [0.0; 3], parent: 1 }];
+        let os = vec![
+            Os { rotation: ID, position: [0.0; 3], parent: 0 },
+            Os { rotation: ID, position: [0.0; 3], parent: 1 },
+        ];
         assert!(verifier_os(&os).is_err());
         let bon = vec![Os { rotation: ID, position: [0.0; 3], parent: 3 }];
         assert!(verifier_os(&bon).is_ok()); // la racine n'a pas de parent

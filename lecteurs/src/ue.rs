@@ -129,8 +129,7 @@ impl Lecteur<'_> {
 /// Sans table d'os, une piste par os dans l'ordre ; puis chaque piste doit viser un os connu.
 fn os_des_pistes(indices: Vec<i64>, pistes: usize, nb_os: usize) -> Resultat<Vec<usize>> {
     let indices = if indices.is_empty() { (0..pistes as i64).collect() } else { indices };
-    let rangs: Option<Vec<usize>> =
-        indices.iter().map(|&i| usize::try_from(i).ok().filter(|&r| r < nb_os)).collect();
+    let rangs: Option<Vec<usize>> = indices.iter().map(|&i| usize::try_from(i).ok().filter(|&r| r < nb_os)).collect();
     match rangs {
         Some(rangs) if rangs.len() == pistes => Ok(rangs),
         _ => erreur("pistes et os ne se répondent pas"),
@@ -349,7 +348,14 @@ impl AnimationUe2 {
         let mouvements = en_tetes
             .into_iter()
             .zip(sequences)
-            .map(|((os, pistes), (nom, groupe, images, cadence))| MouvementUe2 { nom, groupe, images, cadence, os, pistes })
+            .map(|((os, pistes), (nom, groupe, images, cadence))| MouvementUe2 {
+                nom,
+                groupe,
+                images,
+                cadence,
+                os,
+                pistes,
+            })
             .collect();
         Ok(Self { os, mouvements })
     }
@@ -370,7 +376,13 @@ const K_ANIM: f64 = std::f64::consts::PI / 2.0 / 32767.0;
 /// Les clés des pistes d'un mouvement de HP1-HP2 : rotations en 3 × int16 (trois sinus, w ≥ 0),
 /// positions en 3 × int16 × échelle/32767, temps en un octet d'images depuis la clé d'avant.
 /// `rotations`, `positions` et `temps` : où commencent les tableaux plats du paquet.
-pub fn cles_ue1(donnees: &[u8], rotations: usize, positions: usize, temps: usize, pistes: &[PisteUe1]) -> Resultat<Vec<Cles>> {
+pub fn cles_ue1(
+    donnees: &[u8],
+    rotations: usize,
+    positions: usize,
+    temps: usize,
+    pistes: &[PisteUe1],
+) -> Resultat<Vec<Cles>> {
     let d = Octets(donnees);
     let entier = |p: usize, k: usize| -> Resultat<f64> { Ok(f64::from(d.u16(plus(p, 2 * k)?)? as i16)) };
     pistes
@@ -379,7 +391,8 @@ pub fn cles_ue1(donnees: &[u8], rotations: usize, positions: usize, temps: usize
             let mut quats = Vec::new();
             for k in piste.iq..plus(piste.iq, piste.nq)? {
                 let p = element(rotations, 6, k)?;
-                let (x, y, z) = ((entier(p, 0)? * K_ANIM).sin(), (entier(p, 1)? * K_ANIM).sin(), (entier(p, 2)? * K_ANIM).sin());
+                let (x, y, z) =
+                    ((entier(p, 0)? * K_ANIM).sin(), (entier(p, 1)? * K_ANIM).sin(), (entier(p, 2)? * K_ANIM).sin());
                 quats.push([x, y, z, (1.0 - x * x - y * y - z * z).max(0.0).sqrt()]);
             }
             let k_pos = f64::from(piste.echelle) / 32767.0;
@@ -401,7 +414,13 @@ pub fn cles_ue1(donnees: &[u8], rotations: usize, positions: usize, temps: usize
 /// Les clés des pistes d'un mouvement de HP3, en clair : rotations (`FQuat`), positions, temps en
 /// images divisés par `cadence`. La piste de la racine (`racines`) reçoit le redressement du modèle,
 /// les autres positions l'échelle.
-pub fn cles_ue2(donnees: &[u8], pistes: &[PisteUe2], racines: &[bool], cadence: f64, repere: &Repere) -> Resultat<Vec<Cles>> {
+pub fn cles_ue2(
+    donnees: &[u8],
+    pistes: &[PisteUe2],
+    racines: &[bool],
+    cadence: f64,
+    repere: &Repere,
+) -> Resultat<Vec<Cles>> {
     if racines.len() != pistes.len() {
         return erreur("pistes et racines ne se répondent pas");
     }
@@ -424,7 +443,9 @@ pub fn cles_ue2(donnees: &[u8], pistes: &[PisteUe2], racines: &[bool], cadence: 
                 let v = [reel(p, 0)?, reel(p, 1)?, reel(p, 2)?];
                 pos.push(if racine { repere.placer(v) } else { v.map(|x| x * k) });
             }
-            let temps = (0..piste.temps.1).map(|i| Ok(reel(element(piste.temps.0, 4, i)?, 0)? / cadence)).collect::<Resultat<_>>()?;
+            let temps = (0..piste.temps.1)
+                .map(|i| Ok(reel(element(piste.temps.0, 4, i)?, 0)? / cadence))
+                .collect::<Resultat<_>>()?;
             Ok((quats, pos, temps))
         })
         .collect()

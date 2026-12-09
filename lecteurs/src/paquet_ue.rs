@@ -63,7 +63,10 @@ impl Tables {
         // Chaque entrée occupe au moins un octet : un compteur plus grand que le fichier ne peut
         // être que faux (sinon des millions de tours avant l'erreur).
         let compte = |n: i32| {
-            usize::try_from(n).ok().filter(|&n| n <= donnees.len()).ok_or_else(|| crate::Erreur("tables plus grandes que le paquet".into()))
+            usize::try_from(n)
+                .ok()
+                .filter(|&n| n <= donnees.len())
+                .ok_or_else(|| crate::Erreur("tables plus grandes que le paquet".into()))
         };
         let (nb_noms, nb_exports, nb_imports) = (compte(nb_noms)?, compte(nb_exports)?, compte(nb_imports)?);
 
@@ -156,7 +159,10 @@ mod tests {
         assert_eq!(t.version, 76);
         assert_eq!(t.noms, vec!["Texture".to_string(), "Harry".to_string()]);
         assert_eq!(t.imports, vec![Import { dans: -1, nom: 0 }]);
-        assert_eq!(t.exports[0], Export { classe: -1, parent: 0, nom: 1, drapeaux: 0x0007_0004, taille: 100, position: 5000 });
+        assert_eq!(
+            t.exports[0],
+            Export { classe: -1, parent: 0, nom: 1, drapeaux: 0x0007_0004, taille: 100, position: 5000 }
+        );
         assert_eq!((t.exports[1].taille, t.exports[1].position), (0, 0));
     }
 

@@ -182,7 +182,7 @@ mod tests {
         assert_eq!(m.textures, vec!["tex_cm".to_string()]);
         assert_eq!(m.points.len(), 4);
         assert_eq!(m.points[0], [3.0, 1.0, 2.0]); // (x, y, z) → (z, x, y)
-        // Bande 0 1 2 2 3 : (0 1 2), puis trois dégénérés.
+                                                  // Bande 0 1 2 2 3 : (0 1 2), puis trois dégénérés.
         assert_eq!(m.triangles.len(), 1);
         assert_eq!(m.triangles[0].sommets, [0, 1, 2]);
         assert_eq!(m.triangles[0].uv[2], [0.5, 0.5]);

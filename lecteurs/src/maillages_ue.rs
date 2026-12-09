@@ -150,7 +150,6 @@ impl Lecteur<'_> {
     }
 }
 
-
 /// Le lecteur d'un objet, qui doit tenir dans le tampon : la fin d'un modèle se saute sans être lue.
 fn objet(donnees: &[u8], debut: usize, fin: usize, noms: usize) -> Resultat<Lecteur<'_>> {
     if debut > fin || fin > donnees.len() {
@@ -164,7 +163,12 @@ fn elements<T>((debut, n): (usize, usize), taille: usize, lire: impl Fn(usize) -
 }
 
 /// Les faces, vérifiées : coins dans le tableau, matériau connu, points dans le modèle.
-fn faces(brutes: &[([usize; 3], usize)], coins: &[(usize, [f64; 2])], materiaux: usize, points: usize) -> Resultat<Vec<Face>> {
+fn faces(
+    brutes: &[([usize; 3], usize)],
+    coins: &[(usize, [f64; 2])],
+    materiaux: usize,
+    points: usize,
+) -> Resultat<Vec<Face>> {
     brutes
         .iter()
         .map(|&(c, m)| {
@@ -201,7 +205,7 @@ impl MaillageUe1 {
         let (echelle, origine) = (lec.reels()?, lec.reels()?);
         lec.sauter(12 + 8)?; // RotOrigin, CurPoly, CurVertex
         lec.passer(4)?; // TextureLOD
-        // ULodMesh.
+                        // ULodMesh.
         lec.passer(2)?; // CollapsePointThus
         lec.passer(2)?; // FaceLevel
         let t_faces = lec.tableau(8, COMPTE_MAX)?;
@@ -212,7 +216,7 @@ impl MaillageUe1 {
         lec.sauter(4 * 8)?; // ModelVerts… LODZDisplace
         lec.passer(2)?; // ReMapAnimVerts
         lec.sauter(4)?; // OldFrameVerts
-        // USkeletalMesh.
+                        // USkeletalMesh.
         lec.passer(12)?; // ExtWedges
         let t_points = lec.tableau(12, COMPTE_MAX)?;
         let os = lec.squelette()?;
@@ -228,12 +232,15 @@ impl MaillageUe1 {
         let f = |p: usize| d.f32(p).map(f64::from);
         let u = |p: usize| d.u16(p).map(usize::from);
         let points = elements(t_points, 12, |p| {
-            Ok([(f(p)? - origine[0]) * echelle[0], (f(p + 4)? - origine[1]) * echelle[1], (f(p + 8)? - origine[2]) * echelle[2]])
+            Ok([
+                (f(p)? - origine[0]) * echelle[0],
+                (f(p + 4)? - origine[1]) * echelle[1],
+                (f(p + 8)? - origine[2]) * echelle[2],
+            ])
         })?;
         let brutes = elements(t_faces, 8, |p| Ok(([u(p)?, u(p + 2)?, u(p + 4)?], u(p + 6)?)))?;
-        let coins = elements(t_coins, 4, |p| {
-            Ok((u(p)?, [f64::from(d.u8(p + 2)?) / 255.0, f64::from(d.u8(p + 3)?) / 255.0]))
-        })?;
+        let coins =
+            elements(t_coins, 4, |p| Ok((u(p)?, [f64::from(d.u8(p + 2)?) / 255.0, f64::from(d.u8(p + 3)?) / 255.0])))?;
         let faces = faces(&brutes, &coins, materiaux.len(), points.len())?;
         let mut influences = Vec::new();
         if t_paquets.1 == os.len() && t_locaux.1 == t_poids.1 {

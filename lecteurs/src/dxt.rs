@@ -25,17 +25,10 @@ fn couleurs(b: &[u8], dxt1: bool) -> [[u8; 4]; 4] {
     let c1 = u16::from_le_bytes([b[2], b[3]]);
     let e0 = [cinq(c0), six(c0 >> 5), cinq(c0 >> 11)];
     let e1 = [cinq(c1), six(c1 >> 5), cinq(c1 >> 11)];
-    let canal = |f: fn(u16, u16) -> u16| -> [u8; 3] {
-        [0, 1, 2].map(|k| f(u16::from(e0[k]), u16::from(e1[k])) as u8)
-    };
+    let canal = |f: fn(u16, u16) -> u16| -> [u8; 3] { [0, 1, 2].map(|k| f(u16::from(e0[k]), u16::from(e1[k])) as u8) };
     let opaque = |c: [u8; 3]| [c[0], c[1], c[2], 255];
     if !dxt1 || c0 > c1 {
-        [
-            opaque(e0),
-            opaque(e1),
-            opaque(canal(|a, b| (2 * a + b) / 3)),
-            opaque(canal(|a, b| (a + 2 * b) / 3)),
-        ]
+        [opaque(e0), opaque(e1), opaque(canal(|a, b| (2 * a + b) / 3)), opaque(canal(|a, b| (a + 2 * b) / 3))]
     } else {
         [opaque(e0), opaque(e1), opaque(canal(|a, b| (a + b) / 2)), [0, 0, 0, 0]]
     }

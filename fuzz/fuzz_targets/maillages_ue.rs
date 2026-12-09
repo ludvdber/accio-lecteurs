@@ -10,11 +10,17 @@ fuzz_target!(|donnees: &[u8]| {
     if tete & 0x80 == 0 {
         if let Ok(m) = MaillageUe1::lire(corps, 0, corps.len(), noms) {
             // Ce qui est rendu se tient : faces et influences dans leurs tableaux.
-            assert!(m.faces.iter().all(|f| f.sommets.iter().all(|&s| s < m.points.len()) && f.materiau < m.materiaux.len()));
+            assert!(m
+                .faces
+                .iter()
+                .all(|f| f.sommets.iter().all(|&s| s < m.points.len()) && f.materiau < m.materiaux.len()));
             assert!(m.influences.iter().all(|i| i.point < m.points.len() && i.os < m.os.len()));
         }
     } else if let Ok(m) = MaillageUe2::lire(corps, 0, corps.len(), noms) {
-        assert!(m.faces.iter().all(|f| f.sommets.iter().all(|&s| s < m.points.len()) && f.materiau < m.materiaux.len()));
+        assert!(m
+            .faces
+            .iter()
+            .all(|f| f.sommets.iter().all(|&s| s < m.points.len()) && f.materiau < m.materiaux.len()));
         assert!(m.influences.iter().all(|i| i.point < m.points.len() && i.os < m.os.len()));
     }
 });

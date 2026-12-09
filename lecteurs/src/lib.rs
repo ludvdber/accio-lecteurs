@@ -9,8 +9,8 @@
 pub mod dxt;
 pub mod fpm;
 pub mod maillages_ue;
-pub mod paquet_ue;
 pub mod palette;
+pub mod paquet_ue;
 pub mod peau;
 pub mod ue;
 
