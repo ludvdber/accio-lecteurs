@@ -1,6 +1,6 @@
 [package]
 name = "accio-lecteurs-py"
-description = "Le module Python natif `accio_lecteurs` : les lecteurs de lecteurs-ea pour le launcher"
+description = "Le module Python natif `accio_lecteurs` : les lecteurs d'accio-lecteurs' pour le launcher"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
@@ -12,6 +12,6 @@ name = "accio_lecteurs"
 crate-type = ["cdylib"]
 
 [dependencies]
-lecteurs-ea = { path = "../lecteurs" }
+accio-lecteurs = { path = "../lecteurs" }
 # abi3 : un seul module pour Python 3.14 (fuzz) et 3.15, sous Windows comme sous Linux.
 pyo3 = { version = "0.30", features = ["abi3-py312", "generate-import-lib"] }

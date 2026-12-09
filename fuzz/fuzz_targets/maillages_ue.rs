@@ -1,7 +1,7 @@
 //! Les modèles de HP1 à HP3 : le premier octet choisit le format et la taille de la table des noms.
 #![no_main]
 
-use lecteurs_ea::maillages_ue::{MaillageUe1, MaillageUe2};
+use lecteurs::maillages_ue::{MaillageUe1, MaillageUe2};
 use libfuzzer_sys::fuzz_target;
 
 fuzz_target!(|donnees: &[u8]| {

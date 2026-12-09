@@ -1,16 +1,16 @@
-//! `accio_lecteurs` : le module Python natif du launcher (lecteurs de `lecteurs-ea`).
+//! `accio_lecteurs` : le module Python natif du launcher (lecteurs d'`accio-lecteurs`').
 //!
 //! Les signatures et les types rendus sont dans `accio_lecteurs.pyi` (mypy strict de `src/core`).
 //! Toute erreur de lecture devient un `ValueError`, que les appelants attrapent déjà.
 
 use std::collections::HashMap;
 
-use lecteurs_ea::dxt;
-use lecteurs_ea::fpm::Modele;
-use lecteurs_ea::maillages_ue;
-use lecteurs_ea::peau::{self, Influence};
-use lecteurs_ea::ue::{self, AnimationUe1, AnimationUe2};
-use lecteurs_ea::{palette, paquet_ue};
+use lecteurs::dxt;
+use lecteurs::fpm::Modele;
+use lecteurs::maillages_ue;
+use lecteurs::peau::{self, Influence};
+use lecteurs::ue::{self, AnimationUe1, AnimationUe2};
+use lecteurs::{palette, paquet_ue};
 use pyo3::exceptions::PyValueError;
 use pyo3::prelude::*;
 use pyo3::types::{PyBytes, PyString, PyTuple};

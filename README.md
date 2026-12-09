@@ -23,7 +23,7 @@ Les lecteurs des fichiers des jeux Harry Potter sur PC (2001–2011), écrits en
 ### Construire
 
 ```sh
-cargo test -p lecteurs-ea --locked
+cargo test -p accio-lecteurs --locked
 cargo clippy --workspace --all-targets --locked -- -D warnings
 pip install maturin && maturin build --release --locked -m python/Cargo.toml   # le module Python
 ```
@@ -68,7 +68,7 @@ Readers for the file formats of the Harry Potter PC games (2001–2011), written
 ### Building
 
 ```sh
-cargo test -p lecteurs-ea --locked
+cargo test -p accio-lecteurs --locked
 cargo clippy --workspace --all-targets --locked -- -D warnings
 pip install maturin && maturin build --release --locked -m python/Cargo.toml   # the Python module
 ```

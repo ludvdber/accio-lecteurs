@@ -1,7 +1,7 @@
 //! Les modèles FPM de HP5 et HP6.
 #![no_main]
 
-use lecteurs_ea::fpm::Modele;
+use lecteurs::fpm::Modele;
 use libfuzzer_sys::fuzz_target;
 
 fuzz_target!(|donnees: &[u8]| {

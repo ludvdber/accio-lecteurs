@@ -37,7 +37,7 @@ jobs:
       - name: Clippy
         run: cargo clippy --workspace --all-targets --locked -- -D warnings
       - name: Tests
-        run: cargo test -p lecteurs-ea --locked
+        run: cargo test -p accio-lecteurs --locked
 
   # Le module Python `accio_lecteurs` tel que le launcher l'importe : roue abi3 construite par
   # maturin (figé par empreinte), installée, puis appelée une fois.

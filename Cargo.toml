@@ -1,4 +1,4 @@
-# Le Rust du launcher : les lecteurs des formats d'EA (lecteurs/, sans Python) et le module
+# Les lecteurs des fichiers des jeux (lecteurs/, crate `accio-lecteurs`, sans Python) et le module
 # Python natif qui les expose (python/, importé comme `accio_lecteurs`).
 [workspace]
 resolver = "2"

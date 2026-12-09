@@ -2,7 +2,7 @@
 //! point posé est rendu.
 #![no_main]
 
-use lecteurs_ea::peau::{monde, Influence, Os, Peau};
+use lecteurs::peau::{monde, Influence, Os, Peau};
 use libfuzzer_sys::fuzz_target;
 
 fn reel(o: &[u8]) -> f64 {

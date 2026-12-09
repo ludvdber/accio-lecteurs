@@ -1,8 +1,12 @@
 [package]
-name = "lecteurs-ea"
-description = "Lecteurs des formats d'EA des jeux Harry Potter 4 à 6 (modèles FPM), sans dépendance"
+name = "accio-lecteurs"
+description = "Lecteurs des fichiers des jeux Harry Potter (paquets Unreal de HP1 à HP3, modèles FPM de HP5 et HP6, textures DXT), sans dépendance"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
 license.workspace = true
 publish.workspace = true
+
+[lib]
+# `use lecteurs::…` : le nom `accio_lecteurs` est celui du module Python (python/), deux bibliothèques ne peuvent pas le partager.
+name = "lecteurs"

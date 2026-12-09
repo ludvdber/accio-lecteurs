@@ -2,7 +2,7 @@
 //! le format. Une image décodée a exactement 4 octets par pixel.
 #![no_main]
 
-use lecteurs_ea::dxt::decoder;
+use lecteurs::dxt::decoder;
 use libfuzzer_sys::fuzz_target;
 
 fuzz_target!(|donnees: &[u8]| {

@@ -1,7 +1,7 @@
 //! Les tables d'un paquet Unreal : des octets quelconques donnent une erreur, jamais une panique.
 #![no_main]
 
-use lecteurs_ea::paquet_ue::Tables;
+use lecteurs::paquet_ue::Tables;
 use libfuzzer_sys::fuzz_target;
 
 fuzz_target!(|donnees: &[u8]| {

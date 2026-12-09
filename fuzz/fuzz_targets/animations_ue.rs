@@ -2,8 +2,8 @@
 //! vérifiées à la lecture).
 #![no_main]
 
-use lecteurs_ea::maillages_ue::Repere;
-use lecteurs_ea::ue::{cles_ue1, cles_ue2, AnimationUe1, AnimationUe2};
+use lecteurs::maillages_ue::Repere;
+use lecteurs::ue::{cles_ue1, cles_ue2, AnimationUe1, AnimationUe2};
 use libfuzzer_sys::fuzz_target;
 
 fuzz_target!(|donnees: &[u8]| {
