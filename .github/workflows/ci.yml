@@ -1,0 +1,95 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  schedule:
+    - cron: "0 5 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  # La bibliothèque : format, clippy sans avertissement, tests. Windows et Linux : le launcher
+  # tourne sur les deux. rust-toolchain.toml fixe la version, Cargo.lock les dépendances.
+  rust:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, ubuntu-24.04]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Toolchain
+        run: rustup component add rustfmt clippy
+      - name: Format
+        run: cargo fmt --all --check
+      - name: Clippy
+        run: cargo clippy --workspace --all-targets --locked -- -D warnings
+      - name: Tests
+        run: cargo test -p lecteurs-ea --locked
+
+  # Le module Python `accio_lecteurs` tel que le launcher l'importe : roue abi3 construite par
+  # maturin (figé par empreinte), installée, puis appelée une fois.
+  python:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, ubuntu-24.04]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.15"
+      - name: maturin
+        run: pip install --require-hashes -r .github/requirements/maturin.txt
+      - name: Roue
+        run: maturin build --release --locked -m python/Cargo.toml --out dist
+      - name: Installer et appeler
+        shell: bash
+        run: |
+          pip install --no-index --find-links dist accio-lecteurs
+          python -c "import accio_lecteurs as m; assert len(m.decoder_dxt(bytes(8), 4, 4, True)) == 64"
+
+  # Les lecteurs face à des fichiers fabriqués : jamais de panique (cargo-fuzz, AddressSanitizer).
+  # Deux minutes par cible à chaque push, dix le lundi.
+  fuzz:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        cible: [tables_ue, maillages_ue, animations_ue, fpm, dxt, peau]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install cargo-fuzz
+        run: |
+          rustup toolchain install nightly-2026-12-01 --profile minimal
+          cargo +nightly-2026-12-01 install cargo-fuzz --locked --version 0.13.2
+      - name: Fuzz ${{ matrix.cible }}
+        working-directory: fuzz
+        env:
+          DUREE: ${{ github.event_name == 'schedule' && '600' || '120' }}
+        run: cargo +nightly-2026-12-01 fuzz run "${{ matrix.cible }}" -- -max_total_time="$DUREE"
+      - name: Keep the failing input
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: fuzz-${{ matrix.cible }}-echec
+          path: fuzz/artifacts/
