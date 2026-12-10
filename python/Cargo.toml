@@ -1,6 +1,6 @@
 [package]
 name = "accio-lecteurs-py"
-description = "Le module Python natif `accio_lecteurs` : les lecteurs d'accio-lecteurs' pour le launcher"
+description = "Le module Python natif `accio_lecteurs` : les lecteurs d'accio-lecteurs pour le launcher"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true

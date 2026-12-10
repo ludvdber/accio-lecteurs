@@ -1,7 +1,7 @@
 //! Les modèles 3D de HP5 et HP6 : le format EA « FPM » (FPM4, FPM8), niveau de détail 0.
 //!
-//! Relevé dans l'atelier (`notes/RENDERWARE.md`) et décrit en tête de `src/core/maillages_fpm.py`,
-//! qui appelle ce lecteur :
+//! Format décrit dans `docs/formats/fpm.md` ; Accio Launcher appelle ce lecteur depuis
+//! `src/core/maillages_fpm.py`. En bref :
 //!
 //! - F+0x80 {n parties, offset} → parties de 0x30 → niveaux de détail de 0x40 → fiches de 0x30
 //!   {…, +0x20 offset du sous-maillage, +0x2C matériau}.

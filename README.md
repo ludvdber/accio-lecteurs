@@ -13,12 +13,15 @@ Les lecteurs des fichiers des jeux Harry Potter sur PC (2001–2011), écrits en
 | Modèles FPM d'EA (FPM4, FPM8) | HP5, HP6 | `fpm` |
 | Textures compressées DXT1 et DXT5 | HP3 à HP6 | `dxt` |
 
+Chaque format est décrit champ par champ dans [docs/formats/](docs/formats/).
+
 ### Ce qui compte ici
 
 - **Les fichiers viennent du disque de l'utilisateur.** Aucune lecture ne sort du tampon, et un fichier mal formé donne une erreur, jamais une panique.
 - **Chaque lecteur est passé au fuzzing** (`fuzz/`, cargo-fuzz avec AddressSanitizer) : jamais de panique, et ce qui est rendu se tient.
 - **Aucune dépendance** pour la bibliothèque. Le module Python (`python/`, PyO3, abi3 à partir de Python 3.12) est celui qu'importe le launcher, sous le nom `accio_lecteurs`.
 - **Aucun fichier tiré des jeux dans ce dépôt.** Les tests fabriquent leurs propres fichiers.
+- **Dépendances vérifiées** à chaque push et chaque lundi (`cargo deny`) : failles connues, licences, crates.io seul.
 
 ### Construire
 
@@ -30,6 +33,8 @@ pip install maturin && maturin build --release --locked -m python/Cargo.toml   #
 
 La version de Rust est fixée par `rust-toolchain.toml` ; rustup l'installe au besoin.
 
+Chaque [release](https://github.com/ludvdber/accio-lecteurs/releases) porte les roues du module Python pour Windows x64 et Linux x86_64 (glibc 2.35), construites par GitHub Actions depuis le tag, avec `SHA256SUMS` et une attestation de provenance (`gh attestation verify <roue> -R ludvdber/accio-lecteurs`).
+
 ### Participer
 
 Les retours sont bienvenus, surtout ceux-ci :
@@ -37,7 +42,7 @@ Les retours sont bienvenus, surtout ceux-ci :
 - un champ dont le sens a été trouvé ;
 - un fichier qui fait planter un lecteur.
 
-Une faille de sécurité ne se signale pas dans un ticket public : voir [SECURITY.md](SECURITY.md).
+Une faille de sécurité ne se signale pas dans un ticket public : voir [SECURITY.md](SECURITY.md). Pour proposer du code : [CONTRIBUTING.md](CONTRIBUTING.md).
 
 Licence : [GPL-3.0-only](LICENSE). Harry Potter et les jeux appartiennent à leurs ayants droit ; ce projet n'est affilié ni à Warner Bros., ni à EA.
 
@@ -58,12 +63,15 @@ Readers for the file formats of the Harry Potter PC games (2001–2011), written
 | EA FPM models (FPM4, FPM8) | HP5, HP6 | `fpm` |
 | DXT1 and DXT5 compressed textures | HP3 to HP6 | `dxt` |
 
+Each format is described field by field in [docs/formats/](docs/formats/).
+
 ### What matters here
 
 - **Files come from the user's disk.** No read leaves the buffer, and a malformed file gives an error, never a panic.
 - **Every reader is fuzzed** (`fuzz/`, cargo-fuzz with AddressSanitizer): no panic, and whatever is returned is consistent.
 - **No dependencies** for the library. The Python module (`python/`, PyO3, abi3 from Python 3.12) is the one the launcher imports as `accio_lecteurs`.
 - **No files taken from the games in this repository.** Tests build their own files.
+- **Dependencies checked** on every push and every Monday (`cargo deny`): known vulnerabilities, licenses, crates.io only.
 
 ### Building
 
@@ -75,6 +83,8 @@ pip install maturin && maturin build --release --locked -m python/Cargo.toml   #
 
 The Rust version is pinned in `rust-toolchain.toml`; rustup installs it when needed.
 
+Each [release](https://github.com/ludvdber/accio-lecteurs/releases) carries the Python module's wheels for Windows x64 and Linux x86_64 (glibc 2.35), built by GitHub Actions from the tag, with `SHA256SUMS` and a provenance attestation (`gh attestation verify <wheel> -R ludvdber/accio-lecteurs`).
+
 ### Contributing
 
 Feedback is welcome, especially:
@@ -82,6 +92,6 @@ Feedback is welcome, especially:
 - a field whose meaning you figured out;
 - a file that crashes a reader.
 
-Do not report security issues in a public issue: see [SECURITY.md](SECURITY.md).
+Do not report security issues in a public issue: see [SECURITY.md](SECURITY.md). To submit code: [CONTRIBUTING.md](CONTRIBUTING.md).
 
 License: [GPL-3.0-only](LICENSE). Harry Potter and the games belong to their respective owners; this project is affiliated with neither Warner Bros. nor EA.
