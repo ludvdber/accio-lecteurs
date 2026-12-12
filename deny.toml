@@ -1,5 +1,5 @@
 # cargo deny check : avis de sécurité (RustSec), licences, doublons et sources des dépendances.
-# La bibliothèque n'a aucune dépendance ; ce fichier tient surtout celles du module Python (PyO3).
+# La bibliothèque dépend de sha2 (empreintes) ; le module Python, de PyO3.
 
 [graph]
 targets = ["x86_64-pc-windows-msvc", "x86_64-unknown-linux-gnu"]

@@ -1,6 +1,6 @@
 [package]
 name = "accio-lecteurs"
-description = "Lecteurs des fichiers des jeux Harry Potter (paquets Unreal de HP1 à HP3, modèles FPM de HP5 et HP6, textures DXT), sans dépendance"
+description = "Lecteurs des fichiers des jeux Harry Potter (paquets Unreal de HP1 à HP3, modèles FPM de HP5 et HP6, textures DXT) et empreintes SHA-256 des copies importées"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
@@ -10,3 +10,7 @@ publish.workspace = true
 [lib]
 # `use lecteurs::…` : le nom `accio_lecteurs` est celui du module Python (python/), deux bibliothèques ne peuvent pas le partager.
 name = "lecteurs"
+
+[dependencies]
+# Les empreintes SHA-256 de l'import des copies (empreintes.rs) : SHA-NI détecté à l'exécution.
+sha2 = "0.10"
