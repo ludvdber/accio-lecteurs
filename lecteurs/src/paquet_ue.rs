@@ -1,7 +1,7 @@
 //! Les tables d'un paquet Unreal 1 ou 2 (HP1 à HP3, et leurs sauvegardes) : noms, imports, exports.
 //!
-//! Format décrit en tête de `src/core/textures_ue1.py`, qui appelle ce lecteur et lit les objets à
-//! la demande. Les noms des imports et des exports restent des indices dans la table des noms,
+//! Format décrit dans `docs/formats/paquets_unreal.md` ; Accio Launcher appelle ce lecteur depuis
+//! `src/core/textures_ue1.py` et lit les objets à la demande. Les noms des imports et des exports restent des indices dans la table des noms,
 //! vérifiés (`-n..n`, comme l'indexation de Python qui les résout).
 
 use crate::ue::lecteur;

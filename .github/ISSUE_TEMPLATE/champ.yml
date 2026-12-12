@@ -1,0 +1,24 @@
+name: "Sens d'un champ · Meaning of a field"
+description: "Un champ que ce dépôt saute, dont vous avez trouvé le sens · A field this repository skips, whose meaning you found"
+labels: ["format", "documentation"]
+body:
+  - type: input
+    id: format
+    attributes:
+      label: "Format · Format"
+      placeholder: "FPM, SkeletalMesh, SHPI…"
+    validations:
+      required: true
+  - type: textarea
+    id: champ
+    attributes:
+      label: "Position, taille, sens · Offset, size, meaning"
+    validations:
+      required: true
+  - type: textarea
+    id: preuve
+    attributes:
+      label: "Ce qui le prouve · What proves it"
+      description: "Fichiers comparés, comportement en jeu… · Files compared, in-game behaviour…"
+    validations:
+      required: true

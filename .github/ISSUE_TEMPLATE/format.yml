@@ -1,0 +1,34 @@
+name: "Format mal lu · Format read wrong"
+description: "Un fichier d'un jeu qui ne se lit pas comme il devrait · A game file that does not read as it should"
+labels: ["format"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **FR** — Un fichier qui fait planter un lecteur est une faille : signalez-le en privé (onglet Security), pas ici. Ne joignez aucun fichier tiré d'un jeu.
+        **EN** — A file that crashes a reader is a vulnerability: report it privately (Security tab), not here. Do not attach any file taken from a game.
+  - type: dropdown
+    id: jeu
+    attributes:
+      label: "Jeu · Game"
+      options: [HP1, HP2, HP3, HP4, HP5, HP6, HP7, HP8]
+    validations:
+      required: true
+  - type: input
+    id: fichier
+    attributes:
+      label: "Fichier (chemin dans le jeu) · File (path in the game)"
+      placeholder: "System/HarryPotter.u, skharryMesh"
+    validations:
+      required: true
+  - type: textarea
+    id: ecart
+    attributes:
+      label: "Ce qui est rendu, ce qui était attendu · What is returned, what was expected"
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: "Version d'accio-lecteurs · accio-lecteurs version"
+      placeholder: "v0.1.0"

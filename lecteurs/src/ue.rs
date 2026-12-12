@@ -1,8 +1,8 @@
 //! Les animations de HP1 à HP3 : objets `Animation` d'Unreal 1 (HP1, HP2) et `MeshAnimation`
 //! d'Unreal 2 (HP3), lus dans un paquet.
 //!
-//! Formats relevés et décrits en tête de `src/core/maillages_ue1.py` et `maillages_ue2.py`, qui
-//! appellent ces lecteurs. Ils lisent les EN-TÊTES (os, mouvements, pistes, séquences) et vérifient
+//! Formats décrits dans `docs/formats/animations_unreal.md` ; Accio Launcher appelle ces lecteurs
+//! depuis `src/core/maillages_ue1.py` et `maillages_ue2.py`. Ils lisent les EN-TÊTES (os, mouvements, pistes, séquences) et vérifient
 //! toutes les bornes ; les clés elles-mêmes restent dans le tampon, que Python décode au premier
 //! usage d'un mouvement. Les noms restent des indices dans la table des noms du paquet, tels que le
 //! fichier les donne : Python les résout comme avant.

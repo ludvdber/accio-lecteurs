@@ -1,8 +1,8 @@
 //! Les modèles 3D (`SkeletalMesh`) de HP1 à HP3 : Unreal 1 (HP1, HP2) et Unreal 2 (HP3), lus dans
 //! un paquet.
 //!
-//! Formats relevés et décrits en tête de `src/core/maillages_ue1.py` et `maillages_ue2.py`, qui
-//! appellent ces lecteurs. Ils lisent tout l'objet, vérifient toutes les bornes et rendent le modèle
+//! Formats décrits dans `docs/formats/modeles_unreal.md` ; Accio Launcher appelle ces lecteurs
+//! depuis `src/core/maillages_ue1.py` et `maillages_ue2.py`. Ils lisent tout l'objet, vérifient toutes les bornes et rendent le modèle
 //! placé : points, faces, squelette, influences. Les noms restent des indices (dans la table des
 //! noms, ou des objets pour les textures et l'animation) : Python les résout comme avant.
 //!

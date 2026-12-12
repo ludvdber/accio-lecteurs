@@ -1,0 +1,39 @@
+# cargo deny check : avis de sécurité (RustSec), licences, doublons et sources des dépendances.
+# La bibliothèque n'a aucune dépendance ; ce fichier tient surtout celles du module Python (PyO3).
+
+[graph]
+targets = ["x86_64-pc-windows-msvc", "x86_64-unknown-linux-gnu"]
+all-features = true
+
+[advisories]
+# Toute faille connue, et toute dépendance abandonnée ou retirée, arrête la CI.
+version = 2
+yanked = "deny"
+ignore = []
+
+[licenses]
+version = 2
+# Toutes compatibles avec la GPL-3.0-only du dépôt.
+allow = [
+    "MIT",
+    "Apache-2.0",
+    "Apache-2.0 WITH LLVM-exception",
+    "Unicode-3.0",
+]
+confidence-threshold = 0.9
+
+[licenses.private]
+# Nos deux crates (`publish = false`) : GPL-3.0-only, ce dépôt même.
+ignore = true
+
+[bans]
+multiple-versions = "deny"
+wildcards = "deny"
+# Nos propres crates se lient par chemin, sans version : permis entre crates non publiés.
+allow-wildcard-paths = true
+
+[sources]
+# crates.io seulement : ni dépôt git, ni registre tiers.
+unknown-registry = "deny"
+unknown-git = "deny"
+allow-registry = ["https://github.com/rust-lang/crates.io-index"]

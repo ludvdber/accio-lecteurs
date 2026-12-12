@@ -1,6 +1,7 @@
 //! Le décodage DXT1 et DXT5 (BC1, BC3) des textures d'EA et d'Unreal 2, vers B V R A (l'ordre de
-//! `QImage.Format_ARGB32` en mémoire). Mêmes octets que le décodeur Python d'avant
-//! (`src/core/images_ea.py`, 2026-11-16), lui-même vérifié contre un décodage de manuel.
+//! `QImage.Format_ARGB32` en mémoire). Mêmes octets que le décodeur Python qu'Accio Launcher
+//! avait avant (`src/core/images_ea.py`), lui-même vérifié contre un décodage de manuel.
+//! Format décrit dans `docs/formats/images.md`.
 //!
 //! Un bloc de 4 × 4 pixels : deux couleurs 5-6-5, deux teintes déduites (ou, en DXT1 quand
 //! c0 ≤ c1, leur moyenne et un noir transparent), 16 indices de 2 bits ; en DXT5, huit octets
