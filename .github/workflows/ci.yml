@@ -87,6 +87,8 @@ jobs:
         run: |
           pip install --no-index --find-links dist accio-lecteurs
           python -c "import accio_lecteurs as m; assert len(m.decoder_dxt(bytes(8), 4, 4, True)) == 64"
+          printf abc > abc.bin
+          python -c "import accio_lecteurs as m; (s, n, e), = m.Empreintes(['abc.bin']).resultats(); assert (s[:8], n, e) == ('ba7816bf', 3, '')"
 
   # Les lecteurs face à des fichiers fabriqués : jamais de panique (cargo-fuzz, AddressSanitizer).
   # Deux minutes par cible à chaque push, dix le lundi.
