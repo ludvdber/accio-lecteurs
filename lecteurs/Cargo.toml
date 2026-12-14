@@ -13,4 +13,4 @@ name = "lecteurs"
 
 [dependencies]
 # Les empreintes SHA-256 de l'import des copies (empreintes.rs) : SHA-NI détecté à l'exécution.
-sha2 = "0.10"
+sha2 = "0.11"
