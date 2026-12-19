@@ -11,5 +11,6 @@
 | Animations `Animation`, `MeshAnimation` | HP1–HP3 | [animations_unreal.md](animations_unreal.md) | `ue` |
 | Modèles FPM d'EA · EA FPM models | HP5, HP6 | [fpm.md](fpm.md) | `fpm` |
 | Images SHPI, DXT1, DXT5, palettes · Images | HP1–HP6 | [images.md](images.md) | `dxt`, `palette` |
+| Partie de Quidditch · Quidditch save | Quidditch | [partie_qwc.md](partie_qwc.md) | `partie_qwc` |
 
 Un champ dont vous avez trouvé le sens, ou un fichier qui ne se lit pas comme écrit ici : ouvrez un ticket. · A field whose meaning you found, or a file that does not read as written here: open an issue.
