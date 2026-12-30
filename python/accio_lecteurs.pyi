@@ -79,6 +79,58 @@ def tables_ue(donnees: bytes) -> tuple[list[str], list[tuple[int, int]],
     exports (classe, parent, nom, drapeaux, taille, position), noms en indices vérifiés ;
     ValueError si le paquet ne se lit pas."""
 
+class PaquetUe:
+    """Un paquet Unreal de HP1 à HP3 (sauvegardes comprises) : ses tables, et ses objets lus à la demande. ValueError
+    pour un autre fichier, ou un objet qui ne se lit pas."""
+
+    donnees: bytes
+    noms: list[str]
+
+    def __init__(self, donnees: bytes) -> None: ...
+
+    def nom_objet(self, reference: int) -> str:
+        """Le nom d'un objet référencé : export si positif, import si négatif, vide pour 0."""
+
+    def paquet_de(self, reference: int) -> str:
+        """Le paquet d'où vient un import ; vide pour un export ou une référence hors table."""
+
+    def parent(self, nom: str) -> str:
+        """La classe dont hérite l'export `nom` ; vide s'il n'y en a pas."""
+
+    def classes(self, prefixe: str) -> dict[str, bytes]:
+        """Les classes définies ici dont le nom commence par `prefixe` (casse ignorée), avec leurs octets."""
+
+    def objet(self, nom: str, classe: str) -> tuple[int, int] | None:
+        """(position après les propriétés, fin) du premier export `nom` de `classe`."""
+
+    def proprietes_dans(self, octets: bytes, debut: int = 0) -> list[tuple[str, int, int, bytes | bool]]:
+        """(nom, rang, genre, valeur brute) des propriétés étiquetées de `octets`, jusqu'au nom `None`."""
+
+    def proprietes(self, classe: str) -> list[tuple[str, int, int, bytes | bool]] | None:
+        """Les propriétés brutes du premier objet de `classe`."""
+
+    def lues(self, classe: str) -> list[tuple[str, int, object]] | None:
+        """(nom, rang, valeur) des propriétés du premier objet de `classe` : bool, int, float, str, liste de
+        propriétés (structure), liste de listes (tableau de structures), bytes pour ce qui n'est pas relevé."""
+
+    def proprietes_de(self, nom: str) -> tuple[str, dict[str, bytes | bool]] | None:
+        """(classe, propriétés brutes) du premier export `nom` qui a des données."""
+
+    def texture(self, nom: str) -> tuple[int, int, bytes, list[tuple[int, int, int, int]], bool] | None:
+        """(largeur, hauteur, indices, 256 couleurs r v b a, indice 0 transparent) d'une texture à palette."""
+
+    def texture_32(self, nom: str) -> tuple[int, int, bytes] | None:
+        """(largeur, hauteur, pixels B V R A) d'une texture RGBA8, DXT1 ou DXT5."""
+
+def index_compact_ue(octets: bytes, position: int = 0) -> tuple[int, int]:
+    """L'entier compact d'Unreal en `position` : (valeur, position après lui)."""
+
+def chaine_ue(octets: bytes) -> str | None:
+    """Le texte d'une propriété chaîne d'Unreal ; None s'il ne se décode pas."""
+
+def elements_strm(flux: bytes) -> list[tuple[int, str, int, int]]:
+    """(type, nom, début, taille) de chaque élément d'un flux STRM d'EA ; ValueError s'il n'est pas complet."""
+
 def bgra_de_palette(indices: bytes, palette: list[tuple[int, int, int, int]], masquee: bool) -> bytes:
     """Pixels B V R A d'une image à palette : un indice hors de la palette est transparent, l'indice 0
     aussi si `masquee`."""

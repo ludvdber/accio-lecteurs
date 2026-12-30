@@ -20,16 +20,18 @@ use lecteurs::fpm::Modele;
 use lecteurs::installshield;
 use lecteurs::iso;
 use lecteurs::maillages_ue;
+use lecteurs::objets_ue::{self, Brute, Lue, Propriete, Valeur};
 use lecteurs::partie_qwc::Partie as PartieQwc;
 use lecteurs::peau::{self, Influence};
 use lecteurs::schl;
 use lecteurs::shpi;
+use lecteurs::strm;
 use lecteurs::ue::{self, AnimationUe1, AnimationUe2};
 use lecteurs::vp6;
 use lecteurs::{palette, paquet_ue};
 use pyo3::exceptions::PyValueError;
 use pyo3::prelude::*;
-use pyo3::types::{PyBytes, PyString, PyTuple};
+use pyo3::types::{PyBool, PyBytes, PyDict, PyList, PyString, PyTuple};
 
 type Point = (f64, f64, f64);
 type Uv = (f64, f64);
@@ -442,6 +444,150 @@ fn tables_ue(py: Python<'_>, donnees: &[u8]) -> PyResult<TablesUe> {
     Ok((t.noms, imports, exports))
 }
 
+fn valeur_erreur(e: lecteurs::Erreur) -> PyErr {
+    PyValueError::new_err(e.0)
+}
+
+/// Un paquet Unreal ouvert : ses tables, et ses objets lus à la demande dans `donnees`.
+#[pyclass(frozen)]
+struct PaquetUe {
+    #[pyo3(get)]
+    donnees: Py<PyBytes>,
+    #[pyo3(get)]
+    noms: Py<PyList>,
+    paquet: objets_ue::Paquet,
+}
+
+type ProprietePy<'py> = (Bound<'py, PyString>, u32, u8, Bound<'py, PyAny>);
+type TextureUe<'py> = (usize, usize, Bound<'py, PyBytes>, Vec<(u8, u8, u8, u8)>, bool);
+
+fn brute_py<'py>(py: Python<'py>, v: Brute<'_>) -> Bound<'py, PyAny> {
+    match v {
+        Brute::Booleen(b) => PyBool::new(py, b).to_owned().into_any(),
+        Brute::Octets(b) => PyBytes::new(py, b).into_any(),
+    }
+}
+
+fn proprietes_py<'py>(py: Python<'py>, l: Vec<Propriete<'_>>) -> Vec<ProprietePy<'py>> {
+    l.into_iter().map(|p| (PyString::new(py, p.nom), p.indice, p.genre, brute_py(py, p.valeur))).collect()
+}
+
+fn lues_py<'py>(py: Python<'py>, l: Vec<Lue<'_>>) -> PyResult<Bound<'py, PyList>> {
+    let sortie = PyList::empty(py);
+    for (nom, indice, v) in l {
+        let valeur = match v {
+            Valeur::Booleen(b) => PyBool::new(py, b).to_owned().into_any(),
+            Valeur::Entier(i) => i.into_pyobject(py)?.into_any(),
+            Valeur::Reel(r) => f64::from(r).into_pyobject(py)?.into_any(),
+            Valeur::Texte(t) => PyString::new(py, &t).into_any(),
+            Valeur::Octets(b) => PyBytes::new(py, b).into_any(),
+            Valeur::Structure(s) => lues_py(py, s)?.into_any(),
+            Valeur::Tableau(t) => {
+                PyList::new(py, t.into_iter().map(|s| lues_py(py, s)).collect::<PyResult<Vec<_>>>()?)?.into_any()
+            }
+        };
+        sortie.append((nom, indice, valeur))?;
+    }
+    Ok(sortie)
+}
+
+#[pymethods]
+impl PaquetUe {
+    #[new]
+    fn new(py: Python<'_>, donnees: Py<PyBytes>) -> PyResult<Self> {
+        let octets = donnees.as_bytes(py);
+        let paquet = py.detach(|| objets_ue::Paquet::lire(octets)).map_err(valeur_erreur)?;
+        let noms = PyList::new(py, &paquet.tables.noms)?.unbind();
+        Ok(PaquetUe { donnees, noms, paquet })
+    }
+
+    fn nom_objet(&self, reference: i64) -> PyResult<&str> {
+        self.paquet.nom_objet(reference).map_err(valeur_erreur)
+    }
+
+    fn paquet_de(&self, reference: i64) -> &str {
+        self.paquet.paquet_de(reference)
+    }
+
+    fn parent(&self, nom: &str) -> PyResult<&str> {
+        self.paquet.parent(nom).map_err(valeur_erreur)
+    }
+
+    fn classes<'py>(&self, py: Python<'py>, prefixe: &str) -> PyResult<Bound<'py, PyDict>> {
+        let sortie = PyDict::new(py);
+        for (nom, octets) in self.paquet.classes(self.donnees.as_bytes(py), prefixe) {
+            sortie.set_item(nom, PyBytes::new(py, octets))?;
+        }
+        Ok(sortie)
+    }
+
+    fn objet(&self, py: Python<'_>, nom: &str, classe: &str) -> PyResult<Option<(usize, usize)>> {
+        self.paquet.objet(self.donnees.as_bytes(py), nom, classe).map_err(valeur_erreur)
+    }
+
+    #[pyo3(signature = (octets, debut = 0))]
+    fn proprietes_dans<'py>(&self, py: Python<'py>, octets: &[u8], debut: usize) -> PyResult<Vec<ProprietePy<'py>>> {
+        let lues = self.paquet.proprietes(octets, debut, octets.len()).map_err(valeur_erreur)?;
+        Ok(proprietes_py(py, lues.0))
+    }
+
+    fn proprietes<'py>(&self, py: Python<'py>, classe: &str) -> PyResult<Option<Vec<ProprietePy<'py>>>> {
+        let lues = self.paquet.proprietes_du_premier(self.donnees.as_bytes(py), classe).map_err(valeur_erreur)?;
+        Ok(lues.map(|l| proprietes_py(py, l)))
+    }
+
+    fn lues<'py>(&self, py: Python<'py>, classe: &str) -> PyResult<Option<Bound<'py, PyList>>> {
+        let lues = self.paquet.valeurs_du_premier(self.donnees.as_bytes(py), classe).map_err(valeur_erreur)?;
+        lues.map(|l| lues_py(py, l)).transpose()
+    }
+
+    fn proprietes_de<'py>(&self, py: Python<'py>, nom: &str) -> PyResult<Option<(&str, Bound<'py, PyDict>)>> {
+        let lu = self.paquet.proprietes_de(self.donnees.as_bytes(py), nom).map_err(valeur_erreur)?;
+        let Some((classe, props)) = lu else { return Ok(None) };
+        let sortie = PyDict::new(py);
+        for p in props {
+            if !sortie.contains(p.nom)? {
+                sortie.set_item(p.nom, brute_py(py, p.valeur))?;
+            }
+        }
+        Ok(Some((classe, sortie)))
+    }
+
+    fn texture<'py>(&self, py: Python<'py>, nom: &str) -> PyResult<Option<TextureUe<'py>>> {
+        let lue = self.paquet.texture(self.donnees.as_bytes(py), nom).map_err(valeur_erreur)?;
+        Ok(lue.map(|t| {
+            let palette = t.palette.iter().map(|&[r, v, b, a]| (r, v, b, a)).collect();
+            (t.largeur, t.hauteur, PyBytes::new(py, t.indices), palette, t.masquee)
+        }))
+    }
+
+    fn texture_32<'py>(&self, py: Python<'py>, nom: &str) -> PyResult<Option<ImageLue<'py>>> {
+        let octets = self.donnees.as_bytes(py);
+        let lue = py.detach(|| self.paquet.texture_32(octets, nom)).map_err(valeur_erreur)?;
+        Ok(lue.map(|(l, h, pixels)| (l, h, PyBytes::new(py, &pixels))))
+    }
+}
+
+/// L'entier compact d'Unreal en `position` : `(valeur, position après lui)`.
+#[pyfunction]
+#[pyo3(signature = (octets, position = 0))]
+fn index_compact_ue(octets: &[u8], position: usize) -> PyResult<(i64, usize)> {
+    objets_ue::index_compact(octets, position).map_err(valeur_erreur)
+}
+
+/// Le texte d'une propriété chaîne d'Unreal ; None s'il ne se décode pas.
+#[pyfunction]
+fn chaine_ue(octets: &[u8]) -> Option<String> {
+    objets_ue::Paquet::texte(octets)
+}
+
+/// Les éléments d'un flux STRM d'EA : `(type, nom, début, taille)`.
+#[pyfunction]
+fn elements_strm(flux: &[u8]) -> PyResult<Vec<(u16, String, usize, usize)>> {
+    let lus = strm::elements(flux).map_err(valeur_erreur)?;
+    Ok(lus.into_iter().map(|e| (e.genre, e.nom, e.debut, e.taille)).collect())
+}
+
 /// Les pixels B V R A d'une image à palette (un octet par pixel) : un indice hors de la palette est
 /// transparent, l'indice 0 aussi si `masquee` ; l'alpha de la palette ne sert pas.
 #[pyfunction]
@@ -748,6 +894,10 @@ fn accio_lecteurs(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_class::<Peau>()?;
     m.add_class::<ImageIso>()?;
     m.add_class::<Cabinet>()?;
+    m.add_class::<PaquetUe>()?;
+    m.add_function(wrap_pyfunction!(index_compact_ue, m)?)?;
+    m.add_function(wrap_pyfunction!(chaine_ue, m)?)?;
+    m.add_function(wrap_pyfunction!(elements_strm, m)?)?;
     m.add_function(wrap_pyfunction!(partie_qwc, m)?)?;
     m.add_class::<Empreintes>()?;
     Ok(())

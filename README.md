@@ -7,10 +7,12 @@ Les lecteurs des fichiers des jeux Harry Potter sur PC (2001–2011), écrits en
 | Format | Jeux | Module |
 |---|---|---|
 | Paquets Unreal 1 et 2, sauvegardes comprises : tables des noms, des imports et des exports | HP1 à HP3 | `paquet_ue` |
+| Objets d'un paquet Unreal : propriétés, textures, palettes | HP1 à HP3 | `objets_ue` |
 | Modèles (`SkeletalMesh`), os et peau, pose à chaque image | HP1 à HP3 | `maillages_ue`, `peau` |
 | Animations (`Animation`, `MeshAnimation`) | HP1 à HP3 | `ue` |
 | Images à palette Unreal | HP1 à HP3 | `palette` |
 | Modèles FPM d'EA (FPM4, FPM8) | HP5, HP6 | `fpm` |
+| Flux STRM d'EA (`.str`, `.shd`, `.ffs`) | HP5, HP6 | `strm` |
 | Textures compressées DXT1 et DXT5 | HP3 à HP6 | `dxt` |
 | Partie de la Coupe du Monde de Quidditch : cartes possédées, cartes gagnées, records, défis | Quidditch | `partie_qwc` |
 | Archives BIG et flux audio SCHl d'EA | HP4 à HP6 | `big`, `schl` |
@@ -66,10 +68,12 @@ Readers for the file formats of the Harry Potter PC games (2001–2011), written
 | Format | Games | Module |
 |---|---|---|
 | Unreal 1 and 2 packages, save files included: name, import and export tables | HP1 to HP3 | `paquet_ue` |
+| Objects of an Unreal package: properties, textures, palettes | HP1 to HP3 | `objets_ue` |
 | Meshes (`SkeletalMesh`), bones and skin, posed every frame | HP1 to HP3 | `maillages_ue`, `peau` |
 | Animations (`Animation`, `MeshAnimation`) | HP1 to HP3 | `ue` |
 | Unreal palette images | HP1 to HP3 | `palette` |
 | EA FPM models (FPM4, FPM8) | HP5, HP6 | `fpm` |
+| EA STRM streams (`.str`, `.shd`, `.ffs`) | HP5, HP6 | `strm` |
 | DXT1 and DXT5 compressed textures | HP3 to HP6 | `dxt` |
 | Quidditch World Cup save: cards owned, cards won, records, challenges | Quidditch | `partie_qwc` |
 | EA BIG archives and SCHl audio streams | HP4 to HP6 | `big`, `schl` |

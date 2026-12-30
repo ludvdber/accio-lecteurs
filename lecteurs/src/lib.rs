@@ -18,12 +18,14 @@ pub mod fpm;
 pub mod installshield;
 pub mod iso;
 pub mod maillages_ue;
+pub mod objets_ue;
 pub mod palette;
 pub mod paquet_ue;
 pub mod partie_qwc;
 pub mod peau;
 pub mod schl;
 pub mod shpi;
+pub mod strm;
 pub mod ue;
 pub mod vp6;
 

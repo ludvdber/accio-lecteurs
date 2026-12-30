@@ -7,9 +7,11 @@
 | Format | Jeux · Games | Fichier · File | Module |
 |---|---|---|---|
 | Paquets Unreal 1 et 2 · Unreal 1 and 2 packages | HP1–HP3 | [paquets_unreal.md](paquets_unreal.md) | `paquet_ue` |
+| Propriétés, textures et palettes Unreal · Unreal properties, textures and palettes | HP1–HP3 | [objets_unreal.md](objets_unreal.md) | `objets_ue` |
 | Modèles `SkeletalMesh` · Meshes | HP1–HP3 | [modeles_unreal.md](modeles_unreal.md) | `maillages_ue`, `peau` |
 | Animations `Animation`, `MeshAnimation` | HP1–HP3 | [animations_unreal.md](animations_unreal.md) | `ue` |
 | Modèles FPM d'EA · EA FPM models | HP5, HP6 | [fpm.md](fpm.md) | `fpm` |
+| Flux STRM d'EA · EA STRM streams | HP5, HP6 | [strm.md](strm.md) | `strm` |
 | Images SHPI, DXT1, DXT5, palettes · Images | HP1–HP6 | [images.md](images.md) | `shpi`, `dxt`, `palette` |
 | Archives BIG, flux SCHl · Archives, streams | HP4–HP6 | [archives_ea.md](archives_ea.md) | `big`, `schl` |
 | Banques BNKl, EA-XA · Sound banks | HP4 | [banques_ea.md](banques_ea.md) | `banque_ea` |

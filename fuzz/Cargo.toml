@@ -108,3 +108,17 @@ path = "fuzz_targets/installshield.rs"
 test = false
 doc = false
 bench = false
+
+[[bin]]
+name = "objets_ue"
+path = "fuzz_targets/objets_ue.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "strm"
+path = "fuzz_targets/strm.rs"
+test = false
+doc = false
+bench = false
