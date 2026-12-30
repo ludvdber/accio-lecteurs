@@ -15,6 +15,7 @@
 | Banques BNKl, EA-XA · Sound banks | HP4 | [banques_ea.md](banques_ea.md) | `banque_ea` |
 | Cinématiques VP6 · VP6 movies | HP4–HP8 | [vp6.md](vp6.md) | `vp6` |
 | Partie de Quidditch · Quidditch save | Quidditch | [partie_qwc.md](partie_qwc.md) | `partie_qwc` |
+| Images de disque · Disc images | HP1–HP7 | [iso.md](iso.md) | `iso` |
 | Textes et cartes de Quidditch · Quidditch texts and cards | Quidditch | [ccd.md](ccd.md) | `ccd` |
 
 Un champ dont vous avez trouvé le sens, ou un fichier qui ne se lit pas comme écrit ici : ouvrez un ticket. · A field whose meaning you found, or a file that does not read as written here: open an issue.

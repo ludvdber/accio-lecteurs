@@ -163,3 +163,18 @@ def echantillon_ea(banque: bytes, numero: int) -> tuple[int, bytes]:
 
 def table_sons_ea(flux: bytes, banque: str) -> list[tuple[int, list[int]]]:
     """La table des sons d'une banque de HP4 : (hachage FNV-1 du nom du son, numéros de ses échantillons)."""
+
+class ImageIso:
+    """Une image de disque ISO 9660 ou Joliet ouverte en lecture (`.iso`, `.bin`, `.img`) ; ValueError si ce n'en est
+    pas une ou si elle est abîmée, OSError si elle ne s'ouvre pas."""
+
+    def __init__(self, chemin: str | os.PathLike[str]) -> None: ...
+
+    def fichiers(self) -> list[tuple[str, list[tuple[int, int]]]]:
+        """Tous les fichiers : (chemin, étendues (premier secteur, octets)), triés par chemin sans la casse."""
+
+    def secteurs(self, premier: int, nombre: int) -> bytes:
+        """Le contenu de `nombre` secteurs de 2 048 octets ; plus court si l'image s'arrête avant."""
+
+    def fermer(self) -> None:
+        """Ferme le fichier ; toute lecture ensuite lève ValueError."""

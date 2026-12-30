@@ -8,7 +8,7 @@
 use std::collections::HashMap;
 use std::fs::File;
 use std::path::PathBuf;
-use std::sync::{Arc, Mutex};
+use std::sync::{Arc, Mutex, PoisonError};
 use std::thread;
 
 use lecteurs::banque_ea;
@@ -17,6 +17,7 @@ use lecteurs::ccd;
 use lecteurs::dxt;
 use lecteurs::empreintes;
 use lecteurs::fpm::Modele;
+use lecteurs::iso;
 use lecteurs::maillages_ue;
 use lecteurs::partie_qwc::Partie as PartieQwc;
 use lecteurs::peau::{self, Influence};
@@ -157,6 +158,61 @@ fn echantillon_ea<'py>(py: Python<'py>, banque: &[u8], numero: usize) -> PyResul
 #[pyfunction]
 fn table_sons_ea(flux: &[u8], banque: &str) -> banque_ea::Sons {
     banque_ea::table_sons(flux, banque)
+}
+
+/// Une image de disque ouverte en lecture (`.iso`, `.bin` ou `.img`).
+#[pyclass(frozen)]
+struct ImageIso {
+    image: Mutex<Option<iso::Image<File>>>,
+}
+
+impl ImageIso {
+    fn avec<T: Send>(
+        &self,
+        py: Python<'_>,
+        f: impl FnOnce(&mut iso::Image<File>) -> std::io::Result<T> + Send,
+    ) -> PyResult<T> {
+        py.detach(|| match self.image.lock().unwrap_or_else(PoisonError::into_inner).as_mut() {
+            Some(image) => f(image).map_err(erreur_disque),
+            None => Err(PyValueError::new_err("image fermée")),
+        })
+    }
+}
+
+/// ValueError pour une image abîmée, OSError si le disque ne répond pas.
+fn erreur_disque(e: std::io::Error) -> PyErr {
+    if e.kind() == std::io::ErrorKind::InvalidData {
+        PyValueError::new_err(e.to_string())
+    } else {
+        e.into()
+    }
+}
+
+type FichierIso = (String, Vec<(u32, u32)>);
+
+#[pymethods]
+impl ImageIso {
+    #[new]
+    fn new(py: Python<'_>, chemin: PathBuf) -> PyResult<Self> {
+        let image = py.detach(|| File::open(chemin).and_then(iso::Image::ouvrir)).map_err(erreur_disque)?;
+        Ok(ImageIso { image: Mutex::new(Some(image)) })
+    }
+
+    /// Tous les fichiers : `(chemin, étendues (premier secteur, octets))`, triés sans la casse.
+    fn fichiers(&self, py: Python<'_>) -> PyResult<Vec<FichierIso>> {
+        let lus = self.avec(py, iso::Image::fichiers)?;
+        Ok(lus.into_iter().map(|e| (e.chemin, e.etendues)).collect())
+    }
+
+    /// Le contenu de `nombre` secteurs de 2 048 octets ; plus court si l'image s'arrête avant.
+    fn secteurs<'py>(&self, py: Python<'py>, premier: u64, nombre: u64) -> PyResult<Bound<'py, PyBytes>> {
+        Ok(PyBytes::new(py, &self.avec(py, |i| i.secteurs(premier, nombre))?))
+    }
+
+    /// Ferme le fichier ; toute lecture ensuite est refusée.
+    fn fermer(&self) {
+        self.image.lock().unwrap_or_else(PoisonError::into_inner).take();
+    }
 }
 
 type Tableau = (usize, usize);
@@ -625,6 +681,7 @@ fn accio_lecteurs(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_function(wrap_pyfunction!(textes_ccd, m)?)?;
     m.add_function(wrap_pyfunction!(images_ccd, m)?)?;
     m.add_class::<Peau>()?;
+    m.add_class::<ImageIso>()?;
     m.add_function(wrap_pyfunction!(partie_qwc, m)?)?;
     m.add_class::<Empreintes>()?;
     Ok(())

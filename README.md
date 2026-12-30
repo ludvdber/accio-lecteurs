@@ -18,6 +18,7 @@ Les lecteurs des fichiers des jeux Harry Potter sur PC (2001–2011), écrits en
 | Banques de sons BNKl et codage EA-XA | HP4 | `banque_ea` |
 | Index des cinématiques VP6 d'EA | HP4 à HP8 | `vp6` |
 | Textes et illustrations des cartes de la Coupe du Monde de Quidditch (`.ccd`) | Quidditch | `ccd` |
+| Images de disque ISO 9660 et Joliet (`.iso`, `.bin`, `.img`) | HP1 à HP7 | `iso` |
 | Empreintes SHA-256 des fichiers d'une copie importée, sur plusieurs cœurs | tous | `empreintes` |
 
 Chaque format est décrit champ par champ dans [docs/formats/](docs/formats/).
@@ -75,6 +76,7 @@ Readers for the file formats of the Harry Potter PC games (2001–2011), written
 | BNKl sound banks and EA-XA coding | HP4 | `banque_ea` |
 | Index of EA VP6 movies | HP4 to HP8 | `vp6` |
 | Quidditch World Cup texts and card pictures (`.ccd`) | Quidditch | `ccd` |
+| ISO 9660 and Joliet disc images (`.iso`, `.bin`, `.img`) | HP1 to HP7 | `iso` |
 | SHA-256 fingerprints of an imported copy's files, on several cores | all | `empreintes` |
 
 Each format is described field by field in [docs/formats/](docs/formats/).
