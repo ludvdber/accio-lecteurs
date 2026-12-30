@@ -15,6 +15,7 @@ pub mod ccd;
 pub mod dxt;
 pub mod empreintes;
 pub mod fpm;
+pub mod iso;
 pub mod maillages_ue;
 pub mod palette;
 pub mod paquet_ue;
