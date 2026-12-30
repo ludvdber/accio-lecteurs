@@ -17,18 +17,24 @@ use lecteurs::ccd;
 use lecteurs::dxt;
 use lecteurs::empreintes;
 use lecteurs::fpm::Modele;
+use lecteurs::installshield;
 use lecteurs::iso;
 use lecteurs::maillages_ue;
+use lecteurs::objets_ue::{self, Brute, Lue, Propriete, Valeur};
 use lecteurs::partie_qwc::Partie as PartieQwc;
+use lecteurs::parties;
 use lecteurs::peau::{self, Influence};
 use lecteurs::schl;
 use lecteurs::shpi;
+use lecteurs::strm;
+use lecteurs::textes_ea;
 use lecteurs::ue::{self, AnimationUe1, AnimationUe2};
 use lecteurs::vp6;
 use lecteurs::{palette, paquet_ue};
 use pyo3::exceptions::PyValueError;
 use pyo3::prelude::*;
-use pyo3::types::{PyBytes, PyString, PyTuple};
+use pyo3::types::{PyBool, PyBytes, PyDict, PyList, PyString, PyTuple};
+use pyo3::IntoPyObjectExt;
 
 type Point = (f64, f64, f64);
 type Uv = (f64, f64);
@@ -126,6 +132,19 @@ fn image_shpi<'py>(py: Python<'py>, flux: &[u8], position: usize, cote_max: usiz
     Some((l, h, PyBytes::new(py, &pixels)))
 }
 
+/// Les positions des images uniques d'un bloc SHPI au nom court `nom` (4 octets).
+#[pyfunction]
+fn uniques_shpi(flux: &[u8], nom: [u8; 4]) -> Vec<usize> {
+    shpi::uniques(flux, nom)
+}
+
+/// L'image à palette dont l'en-tête est en `position` ; None sinon.
+#[pyfunction]
+fn image_palette_shpi<'py>(py: Python<'py>, flux: &[u8], position: usize) -> Option<ImageLue<'py>> {
+    let (l, h, pixels) = shpi::image_palette(flux, position)?;
+    Some((l, h, PyBytes::new(py, &pixels)))
+}
+
 type EnteteVp6<'py> = (Bound<'py, PyBytes>, u32, u32, u32);
 
 fn entete_en_python(py: Python<'_>, e: vp6::Entete) -> EnteteVp6<'_> {
@@ -212,6 +231,70 @@ impl ImageIso {
     /// Ferme le fichier ; toute lecture ensuite est refusée.
     fn fermer(&self) {
         self.image.lock().unwrap_or_else(PoisonError::into_inner).take();
+    }
+}
+
+/// Un jeu de cabinets InstallShield. `lire(nom, position, octets)` rend des octets de `data1.hdr`, `data1.cab`…, ou None.
+#[pyclass(frozen)]
+struct Cabinet {
+    cabinet: installshield::Cabinet,
+    lire: Py<PyAny>,
+}
+
+/// Une lecture par Python ; son exception traverse Rust telle quelle.
+fn lire_par_python(lire: &Py<PyAny>, nom: &str, position: u64, octets: usize) -> std::io::Result<Option<Vec<u8>>> {
+    Python::attach(|py| {
+        let lu = lire.call1(py, (nom, position, octets))?.into_bound(py);
+        if lu.is_none() {
+            return Ok(None);
+        }
+        let octets = lu.cast::<PyBytes>().map_err(PyErr::from)?;
+        Ok(Some(octets.as_bytes().to_vec()))
+    })
+}
+
+#[pymethods]
+impl Cabinet {
+    #[new]
+    #[pyo3(signature = (lire, base = "data"))]
+    fn new(py: Python<'_>, lire: Py<PyAny>, base: &str) -> PyResult<Self> {
+        let cabinet = py
+            .detach(|| installshield::Cabinet::ouvrir(base, |n: &str, p, o| lire_par_python(&lire, n, p, o)))
+            .map_err(erreur_disque)?;
+        Ok(Cabinet { cabinet, lire })
+    }
+
+    /// `(chemin, taille, a un contenu)` de chaque entrée de la table, dans l'ordre.
+    fn fichiers(&self) -> Vec<(&str, u64, bool)> {
+        self.cabinet.fichiers.iter().map(|f| (f.chemin.as_str(), f.taille, f.valide)).collect()
+    }
+
+    /// Le contenu décompressé d'une entrée, par morceaux.
+    fn contenu(slf: Bound<'_, Self>, index: usize) -> PyResult<ContenuCabinet> {
+        let contenu = slf.get().cabinet.contenu(index).map_err(erreur_disque)?;
+        Ok(ContenuCabinet { cabinet: slf.unbind(), contenu })
+    }
+}
+
+/// L'itérateur que rend `Cabinet.contenu`.
+#[pyclass]
+struct ContenuCabinet {
+    cabinet: Py<Cabinet>,
+    contenu: installshield::Contenu,
+}
+
+#[pymethods]
+impl ContenuCabinet {
+    fn __iter__(slf: PyRef<'_, Self>) -> PyRef<'_, Self> {
+        slf
+    }
+
+    fn __next__<'py>(&mut self, py: Python<'py>) -> PyResult<Option<Bound<'py, PyBytes>>> {
+        let (c, contenu) = (self.cabinet.get(), &mut self.contenu);
+        let morceau = py
+            .detach(|| c.cabinet.suite(contenu, |n: &str, p, o| lire_par_python(&c.lire, n, p, o)))
+            .map_err(erreur_disque)?;
+        Ok((!morceau.is_empty()).then(|| PyBytes::new(py, &morceau)))
     }
 }
 
@@ -375,6 +458,154 @@ fn tables_ue(py: Python<'_>, donnees: &[u8]) -> PyResult<TablesUe> {
     let imports = t.imports.iter().map(|i| (i.dans, i.nom)).collect();
     let exports = t.exports.iter().map(|e| (e.classe, e.parent, e.nom, e.drapeaux, e.taille, e.position)).collect();
     Ok((t.noms, imports, exports))
+}
+
+fn valeur_erreur(e: lecteurs::Erreur) -> PyErr {
+    PyValueError::new_err(e.0)
+}
+
+/// Un paquet Unreal ouvert : ses tables, et ses objets lus à la demande dans `donnees`.
+#[pyclass(frozen)]
+struct PaquetUe {
+    #[pyo3(get)]
+    donnees: Py<PyBytes>,
+    #[pyo3(get)]
+    noms: Py<PyList>,
+    paquet: objets_ue::Paquet,
+}
+
+type ProprietePy<'py> = (Bound<'py, PyString>, u32, u8, Bound<'py, PyAny>);
+type TextureUe<'py> = (usize, usize, Bound<'py, PyBytes>, Vec<(u8, u8, u8, u8)>, bool);
+
+fn brute_py<'py>(py: Python<'py>, v: Brute<'_>) -> Bound<'py, PyAny> {
+    match v {
+        Brute::Booleen(b) => PyBool::new(py, b).to_owned().into_any(),
+        Brute::Octets(b) => PyBytes::new(py, b).into_any(),
+    }
+}
+
+fn proprietes_py<'py>(py: Python<'py>, l: Vec<Propriete<'_>>) -> Vec<ProprietePy<'py>> {
+    l.into_iter().map(|p| (PyString::new(py, p.nom), p.indice, p.genre, brute_py(py, p.valeur))).collect()
+}
+
+fn lues_py<'py>(py: Python<'py>, l: Vec<Lue<'_>>) -> PyResult<Bound<'py, PyList>> {
+    let sortie = PyList::empty(py);
+    for (nom, indice, v) in l {
+        let valeur = match v {
+            Valeur::Booleen(b) => PyBool::new(py, b).to_owned().into_any(),
+            Valeur::Entier(i) => i.into_pyobject(py)?.into_any(),
+            Valeur::Reel(r) => f64::from(r).into_pyobject(py)?.into_any(),
+            Valeur::Texte(t) => PyString::new(py, &t).into_any(),
+            Valeur::Octets(b) => PyBytes::new(py, b).into_any(),
+            Valeur::Structure(s) => lues_py(py, s)?.into_any(),
+            Valeur::Tableau(t) => {
+                PyList::new(py, t.into_iter().map(|s| lues_py(py, s)).collect::<PyResult<Vec<_>>>()?)?.into_any()
+            }
+        };
+        sortie.append((nom, indice, valeur))?;
+    }
+    Ok(sortie)
+}
+
+#[pymethods]
+impl PaquetUe {
+    #[new]
+    fn new(py: Python<'_>, donnees: Py<PyBytes>) -> PyResult<Self> {
+        let octets = donnees.as_bytes(py);
+        let paquet = py.detach(|| objets_ue::Paquet::lire(octets)).map_err(valeur_erreur)?;
+        let noms = PyList::new(py, &paquet.tables.noms)?.unbind();
+        Ok(PaquetUe { donnees, noms, paquet })
+    }
+
+    fn nom_objet(&self, reference: i64) -> PyResult<&str> {
+        self.paquet.nom_objet(reference).map_err(valeur_erreur)
+    }
+
+    fn musique<'py>(&self, py: Python<'py>) -> Option<(String, Bound<'py, PyBytes>)> {
+        self.paquet.musique(self.donnees.as_bytes(py)).map(|(format, octets)| (format, PyBytes::new(py, octets)))
+    }
+
+    fn paquet_de(&self, reference: i64) -> &str {
+        self.paquet.paquet_de(reference)
+    }
+
+    fn parent(&self, nom: &str) -> PyResult<&str> {
+        self.paquet.parent(nom).map_err(valeur_erreur)
+    }
+
+    fn classes<'py>(&self, py: Python<'py>, prefixe: &str) -> PyResult<Bound<'py, PyDict>> {
+        let sortie = PyDict::new(py);
+        for (nom, octets) in self.paquet.classes(self.donnees.as_bytes(py), prefixe) {
+            sortie.set_item(nom, PyBytes::new(py, octets))?;
+        }
+        Ok(sortie)
+    }
+
+    fn objet(&self, py: Python<'_>, nom: &str, classe: &str) -> PyResult<Option<(usize, usize)>> {
+        self.paquet.objet(self.donnees.as_bytes(py), nom, classe).map_err(valeur_erreur)
+    }
+
+    #[pyo3(signature = (octets, debut = 0))]
+    fn proprietes_dans<'py>(&self, py: Python<'py>, octets: &[u8], debut: usize) -> PyResult<Vec<ProprietePy<'py>>> {
+        let lues = self.paquet.proprietes(octets, debut, octets.len()).map_err(valeur_erreur)?;
+        Ok(proprietes_py(py, lues.0))
+    }
+
+    fn proprietes<'py>(&self, py: Python<'py>, classe: &str) -> PyResult<Option<Vec<ProprietePy<'py>>>> {
+        let lues = self.paquet.proprietes_du_premier(self.donnees.as_bytes(py), classe).map_err(valeur_erreur)?;
+        Ok(lues.map(|l| proprietes_py(py, l)))
+    }
+
+    fn lues<'py>(&self, py: Python<'py>, classe: &str) -> PyResult<Option<Bound<'py, PyList>>> {
+        let lues = self.paquet.valeurs_du_premier(self.donnees.as_bytes(py), classe).map_err(valeur_erreur)?;
+        lues.map(|l| lues_py(py, l)).transpose()
+    }
+
+    fn proprietes_de<'py>(&self, py: Python<'py>, nom: &str) -> PyResult<Option<(&str, Bound<'py, PyDict>)>> {
+        let lu = self.paquet.proprietes_de(self.donnees.as_bytes(py), nom).map_err(valeur_erreur)?;
+        let Some((classe, props)) = lu else { return Ok(None) };
+        let sortie = PyDict::new(py);
+        for p in props {
+            if !sortie.contains(p.nom)? {
+                sortie.set_item(p.nom, brute_py(py, p.valeur))?;
+            }
+        }
+        Ok(Some((classe, sortie)))
+    }
+
+    fn texture<'py>(&self, py: Python<'py>, nom: &str) -> PyResult<Option<TextureUe<'py>>> {
+        let lue = self.paquet.texture(self.donnees.as_bytes(py), nom).map_err(valeur_erreur)?;
+        Ok(lue.map(|t| {
+            let palette = t.palette.iter().map(|&[r, v, b, a]| (r, v, b, a)).collect();
+            (t.largeur, t.hauteur, PyBytes::new(py, t.indices), palette, t.masquee)
+        }))
+    }
+
+    fn texture_32<'py>(&self, py: Python<'py>, nom: &str) -> PyResult<Option<ImageLue<'py>>> {
+        let octets = self.donnees.as_bytes(py);
+        let lue = py.detach(|| self.paquet.texture_32(octets, nom)).map_err(valeur_erreur)?;
+        Ok(lue.map(|(l, h, pixels)| (l, h, PyBytes::new(py, &pixels))))
+    }
+}
+
+/// L'entier compact d'Unreal en `position` : `(valeur, position après lui)`.
+#[pyfunction]
+#[pyo3(signature = (octets, position = 0))]
+fn index_compact_ue(octets: &[u8], position: usize) -> PyResult<(i64, usize)> {
+    objets_ue::index_compact(octets, position).map_err(valeur_erreur)
+}
+
+/// Le texte d'une propriété chaîne d'Unreal ; None s'il ne se décode pas.
+#[pyfunction]
+fn chaine_ue(octets: &[u8]) -> Option<String> {
+    objets_ue::Paquet::texte(octets)
+}
+
+/// Les éléments d'un flux STRM d'EA : `(type, nom, début, taille)`.
+#[pyfunction]
+fn elements_strm(flux: &[u8]) -> PyResult<Vec<(u16, String, usize, usize)>> {
+    let lus = strm::elements(flux).map_err(valeur_erreur)?;
+    Ok(lus.into_iter().map(|e| (e.genre, e.nom, e.debut, e.taille)).collect())
 }
 
 /// Les pixels B V R A d'une image à palette (un octet par pixel) : un indice hors de la palette est
@@ -655,6 +886,78 @@ fn images_ccd<'py>(
     Ok(images.into_iter().map(|i| (i.nom, i.largeur, i.hauteur, PyBytes::new(py, &i.bvra))).collect())
 }
 
+type FicheHp4 = (usize, String, String, String, i32, i32);
+
+/// Les emplacements occupés de HP4 : `(numéro, nom, jour, heure, rang, boucliers)`.
+#[pyfunction]
+fn fiches_hp4(donnees: &[u8]) -> PyResult<Vec<FicheHp4>> {
+    let lues = parties::fiches_hp4(donnees).map_err(valeur_erreur)?;
+    Ok(lues.into_iter().map(|f| (f.numero, f.nom, f.jour, f.heure, f.rang, f.boucliers)).collect())
+}
+
+type EntiteLue<'py> = (String, Vec<(u32, Bound<'py, PyBytes>)>);
+
+/// Les entités du corps d'un emplacement de HP4 : `(nom, [(attribut, valeur brute)])`.
+#[pyfunction]
+fn entites_hp4<'py>(py: Python<'py>, corps: &[u8]) -> PyResult<Vec<EntiteLue<'py>>> {
+    let lues = parties::entites_hp4(corps).map_err(valeur_erreur)?;
+    let attributs = |a: Vec<(u32, &[u8])>| a.into_iter().map(|(i, b)| (i, PyBytes::new(py, b))).collect();
+    Ok(lues.into_iter().map(|e| (e.nom, attributs(e.attributs))).collect())
+}
+
+type PartieHp5<'py> = (usize, parties::DateEa, u32, u32, Option<u32>, Option<Bound<'py, PyBytes>>);
+
+/// Les emplacements de HP5 : `(numéro, date, pourcentage, chapitre, points de découverte, drapeaux)`.
+#[pyfunction]
+fn parties_hp5<'py>(py: Python<'py>, donnees: &[u8]) -> PyResult<Vec<PartieHp5<'py>>> {
+    let lues = parties::parties_hp5(donnees).map_err(valeur_erreur)?;
+    let rendre = |p: parties::PartieHp5<'_>| {
+        (p.numero, p.date, p.pourcentage, p.chapitre, p.decouverte, p.drapeaux.map(|d| PyBytes::new(py, d)))
+    };
+    Ok(lues.into_iter().map(rendre).collect())
+}
+
+/// Une partie de HP6 : `(date, [(section, [(clé, valeur)])])`.
+#[pyfunction]
+fn partie_hp6(donnees: &[u8]) -> PyResult<(parties::DateEa, Vec<parties::Section>)> {
+    parties::partie_hp6(donnees).map_err(valeur_erreur)
+}
+
+/// Les valeurs d'une partie de HP7 ou HP8 : `[(nom, entier ou réel)]`.
+#[pyfunction]
+fn partie_hp7<'py>(py: Python<'py>, donnees: &[u8]) -> PyResult<Vec<(String, Bound<'py, PyAny>)>> {
+    let lues = parties::partie_hp7(donnees).map_err(valeur_erreur)?;
+    lues.into_iter()
+        .map(|(nom, v)| {
+            Ok((
+                nom,
+                match v {
+                    parties::Nombre::Entier(v) => v.into_bound_py_any(py)?,
+                    parties::Nombre::Reel(v) => v.into_bound_py_any(py)?,
+                },
+            ))
+        })
+        .collect()
+}
+
+/// Les textes de la plus grande table LOCH/LOCL d'un flux de HP4, par rang.
+#[pyfunction]
+fn textes_loc(flux: &[u8]) -> Vec<String> {
+    textes_ea::textes_loc(flux)
+}
+
+/// Les paires (empreinte de la clé, rang du texte) d'un flux de HP4.
+#[pyfunction]
+fn rangs_loc(flux: &[u8]) -> Vec<(u32, u32)> {
+    textes_ea::rangs_loc(flux)
+}
+
+/// Les textes des tables TX d'un flux de HP6 : `[(empreinte de la clé, texte)]`.
+#[pyfunction]
+fn textes_tx(flux: &[u8]) -> Vec<(u32, String)> {
+    textes_ea::textes_tx(flux)
+}
+
 #[pymodule]
 fn accio_lecteurs(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_function(wrap_pyfunction!(lire_fpm, m)?)?;
@@ -682,7 +985,22 @@ fn accio_lecteurs(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_function(wrap_pyfunction!(images_ccd, m)?)?;
     m.add_class::<Peau>()?;
     m.add_class::<ImageIso>()?;
+    m.add_class::<Cabinet>()?;
+    m.add_class::<PaquetUe>()?;
+    m.add_function(wrap_pyfunction!(index_compact_ue, m)?)?;
+    m.add_function(wrap_pyfunction!(chaine_ue, m)?)?;
+    m.add_function(wrap_pyfunction!(elements_strm, m)?)?;
     m.add_function(wrap_pyfunction!(partie_qwc, m)?)?;
+    m.add_function(wrap_pyfunction!(fiches_hp4, m)?)?;
+    m.add_function(wrap_pyfunction!(entites_hp4, m)?)?;
+    m.add_function(wrap_pyfunction!(parties_hp5, m)?)?;
+    m.add_function(wrap_pyfunction!(partie_hp6, m)?)?;
+    m.add_function(wrap_pyfunction!(partie_hp7, m)?)?;
+    m.add_function(wrap_pyfunction!(textes_loc, m)?)?;
+    m.add_function(wrap_pyfunction!(rangs_loc, m)?)?;
+    m.add_function(wrap_pyfunction!(textes_tx, m)?)?;
+    m.add_function(wrap_pyfunction!(uniques_shpi, m)?)?;
+    m.add_function(wrap_pyfunction!(image_palette_shpi, m)?)?;
     m.add_class::<Empreintes>()?;
     Ok(())
 }

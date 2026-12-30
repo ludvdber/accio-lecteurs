@@ -1,6 +1,7 @@
 """Le module natif du launcher : les lecteurs Rust des formats des jeux (`lecteurs/`)."""
 
 import os
+from collections.abc import Callable, Iterator
 
 Point = tuple[float, float, float]
 UV = tuple[float, float]
@@ -77,6 +78,61 @@ def tables_ue(donnees: bytes) -> tuple[list[str], list[tuple[int, int]],
     """Les tables d'un paquet Unreal (HP1 à HP3) : noms, imports (objet qui le contient, nom),
     exports (classe, parent, nom, drapeaux, taille, position), noms en indices vérifiés ;
     ValueError si le paquet ne se lit pas."""
+
+class PaquetUe:
+    """Un paquet Unreal de HP1 à HP3 (sauvegardes comprises) : ses tables, et ses objets lus à la demande. ValueError
+    pour un autre fichier, ou un objet qui ne se lit pas."""
+
+    donnees: bytes
+    noms: list[str]
+
+    def __init__(self, donnees: bytes) -> None: ...
+
+    def nom_objet(self, reference: int) -> str:
+        """Le nom d'un objet référencé : export si positif, import si négatif, vide pour 0."""
+
+    def paquet_de(self, reference: int) -> str:
+        """Le paquet d'où vient un import ; vide pour un export ou une référence hors table."""
+
+    def parent(self, nom: str) -> str:
+        """La classe dont hérite l'export `nom` ; vide s'il n'y en a pas."""
+
+    def classes(self, prefixe: str) -> dict[str, bytes]:
+        """Les classes définies ici dont le nom commence par `prefixe` (casse ignorée), avec leurs octets."""
+
+    def objet(self, nom: str, classe: str) -> tuple[int, int] | None:
+        """(position après les propriétés, fin) du premier export `nom` de `classe`."""
+
+    def proprietes_dans(self, octets: bytes, debut: int = 0) -> list[tuple[str, int, int, bytes | bool]]:
+        """(nom, rang, genre, valeur brute) des propriétés étiquetées de `octets`, jusqu'au nom `None`."""
+
+    def proprietes(self, classe: str) -> list[tuple[str, int, int, bytes | bool]] | None:
+        """Les propriétés brutes du premier objet de `classe`."""
+
+    def lues(self, classe: str) -> list[tuple[str, int, object]] | None:
+        """(nom, rang, valeur) des propriétés du premier objet de `classe` : bool, int, float, str, liste de
+        propriétés (structure), liste de listes (tableau de structures), bytes pour ce qui n'est pas relevé."""
+
+    def proprietes_de(self, nom: str) -> tuple[str, dict[str, bytes | bool]] | None:
+        """(classe, propriétés brutes) du premier export `nom` qui a des données."""
+
+    def texture(self, nom: str) -> tuple[int, int, bytes, list[tuple[int, int, int, int]], bool] | None:
+        """(largeur, hauteur, indices, 256 couleurs r v b a, indice 0 transparent) d'une texture à palette."""
+
+    def texture_32(self, nom: str) -> tuple[int, int, bytes] | None:
+        """(largeur, hauteur, pixels B V R A) d'une texture RGBA8, DXT1 ou DXT5."""
+
+    def musique(self) -> tuple[str, bytes] | None:
+        """(format en minuscules, octets) du premier morceau d'un paquet de musique (`.umx`)."""
+
+def index_compact_ue(octets: bytes, position: int = 0) -> tuple[int, int]:
+    """L'entier compact d'Unreal en `position` : (valeur, position après lui)."""
+
+def chaine_ue(octets: bytes) -> str | None:
+    """Le texte d'une propriété chaîne d'Unreal ; None s'il ne se décode pas."""
+
+def elements_strm(flux: bytes) -> list[tuple[int, str, int, int]]:
+    """(type, nom, début, taille) de chaque élément d'un flux STRM d'EA ; ValueError s'il n'est pas complet."""
 
 def bgra_de_palette(indices: bytes, palette: list[tuple[int, int, int, int]], masquee: bool) -> bytes:
     """Pixels B V R A d'une image à palette : un indice hors de la palette est transparent, l'indice 0
@@ -178,3 +234,49 @@ class ImageIso:
 
     def fermer(self) -> None:
         """Ferme le fichier ; toute lecture ensuite lève ValueError."""
+
+class Cabinet:
+    """Un jeu de cabinets InstallShield 6 et suivants. `lire(nom, position, octets)` rend les octets demandés de
+    `<base>1.hdr`, `<base>1.cab`… (moins à la fin du fichier), None si ce fichier manque ; ce qu'elle lève remonte.
+    ValueError si le cabinet est abîmé ou d'un autre format."""
+
+    def __init__(self, lire: Callable[[str, int, int], bytes | None], base: str = "data") -> None: ...
+
+    def fichiers(self) -> list[tuple[str, int, bool]]:
+        """(chemin, taille, a un contenu) de chaque entrée de la table, dans l'ordre."""
+
+    def contenu(self, index: int) -> Iterator[bytes]:
+        """Le contenu décompressé d'une entrée, par morceaux ; jamais plus que la taille annoncée."""
+
+def uniques_shpi(flux: bytes, nom: bytes) -> list[int]:
+    """La position de l'image de chaque bloc SHPI à une seule image de nom court `nom` (4 octets)."""
+
+def image_palette_shpi(flux: bytes, position: int) -> tuple[int, int, bytes] | None:
+    """(largeur, hauteur, pixels B V R A) de l'image SHPI à palette (code 0x7B) dont l'en-tête est en `position`."""
+
+def fiches_hp4(donnees: bytes) -> list[tuple[int, str, str, str, int, int]]:
+    """(numéro de 1 à 3, nom, jour, heure, rang, boucliers) de chaque emplacement occupé de `HPGOF`, dont l'en-tête
+    suffit ; ValueError hors format."""
+
+def entites_hp4(corps: bytes) -> list[tuple[str, list[tuple[int, bytes]]]]:
+    """(nom, [(attribut, valeur brute)]) de chaque entité du corps d'un emplacement de HP4."""
+
+def parties_hp5(donnees: bytes) -> list[tuple[int, list[int], int, int, int | None, bytes | None]]:
+    """(numéro de 1 à 3, date, pourcentage, chapitre, points de découverte, drapeaux) de chaque emplacement de
+    `HPOOTP` ; les deux derniers valent None sans son corps. Date : année, mois, jour de la semaine, jour, heure,
+    minute, seconde. ValueError hors format."""
+
+def partie_hp6(donnees: bytes) -> tuple[list[int], list[tuple[int, list[tuple[int, int]]]]]:
+    """(date, [(section, [(clé, valeur)])]) de `HPHBP0` à `HPHBP2` ; ValueError hors format."""
+
+def partie_hp7(donnees: bytes) -> list[tuple[str, int | float]]:
+    """(nom, valeur) de chaque nom d'`auto.sav` (HP7, HP8), 0 pour un nom sans valeur ; ValueError hors format."""
+
+def textes_loc(flux: bytes) -> list[str]:
+    """Les textes de la plus grande table LOCH/LOCL d'un flux de HP4, par rang ; vide sans table."""
+
+def rangs_loc(flux: bytes) -> list[tuple[int, int]]:
+    """(empreinte de la clé, rang du texte) d'un flux de HP4 ; vide sans ce bloc."""
+
+def textes_tx(flux: bytes) -> list[tuple[int, str]]:
+    """(empreinte de la clé, texte) de chaque texte des tables TX d'un flux de HP6."""

@@ -4,7 +4,7 @@ HP5, HP6 (FPM4, FPM8). Module `fpm`. Le lecteur rend le niveau de détail 0 (le 
 
 ## FR
 
-**Où les trouver.** Dans les flux STRM des archives BIGF (`data2.big` de HP5, `data3.big` de HP6) : `events/body_models/body_<nom>.str.shd` pour le corps, `heads/head_models/head_<nom>.str.shd` pour la tête des élèves. Le `.shd` porte la version haute, le `.ffs` la basse. Un asset de type `0x6B43` est le FPM ; ses textures sont des blocs SHPI du même flux ([images.md](images.md)).
+**Où les trouver.** Dans les [flux STRM](strm.md) des archives BIGF (`data2.big` de HP5, `data3.big` de HP6) : `events/body_models/body_<nom>.str.shd` pour le corps, `heads/head_models/head_<nom>.str.shd` pour la tête des élèves. Le `.shd` porte la version haute, le `.ffs` la basse. Un asset de type `0x6B43` est le FPM ; ses textures sont des blocs SHPI du même flux ([images.md](images.md)).
 
 `F` est le début du FPM ; toutes les positions sont des u32 comptés depuis `F`, sauf mention contraire.
 
@@ -39,7 +39,7 @@ Les mouvements sont dans des banques CCT (`.rcb` + `.bnk`), que ce dépôt ne li
 
 ## EN
 
-**Where they live.** In the STRM streams of the BIGF archives (`data2.big` in HP5, `data3.big` in HP6): `events/body_models/body_<name>.str.shd` for the body, `heads/head_models/head_<name>.str.shd` for the students' heads. `.shd` holds the high version, `.ffs` the low one. An asset of type `0x6B43` is the FPM; its textures are SHPI blocks in the same stream ([images.md](images.md)).
+**Where they live.** In the [STRM streams](strm.md) of the BIGF archives (`data2.big` in HP5, `data3.big` in HP6): `events/body_models/body_<name>.str.shd` for the body, `heads/head_models/head_<name>.str.shd` for the students' heads. `.shd` holds the high version, `.ffs` the low one. An asset of type `0x6B43` is the FPM; its textures are SHPI blocks in the same stream ([images.md](images.md)).
 
 `F` is the start of the FPM; every offset is a u32 counted from `F` unless stated otherwise.
 

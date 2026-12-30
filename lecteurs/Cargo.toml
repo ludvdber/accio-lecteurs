@@ -14,3 +14,5 @@ name = "lecteurs"
 [dependencies]
 # Les empreintes SHA-256 de l'import des copies (empreintes.rs) : SHA-NI détecté à l'exécution.
 sha2 = "0.11"
+# Les blocs deflate des cabinets InstallShield (installshield.rs) : en Rust pur.
+miniz_oxide = { version = "0.9", default-features = false, features = ["with-alloc"] }

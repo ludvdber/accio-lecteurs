@@ -1,11 +1,12 @@
 //! Les lecteurs des formats des jeux, pour le launcher : modèles et textures d'EA (HP4 à HP6),
 //! tables, modèles, animations et images à palette des paquets Unreal (HP1 à HP3), la pose des
-//! modèles à chaque image, et la partie, les textes et les cartes de la Coupe du Monde de Quidditch.
+//! modèles à chaque image, la partie, les textes et les cartes de la Coupe du Monde de Quidditch, les
+//! parties et les textes de HP4 à HP8.
 //!
 //! Ils lisent des fichiers venus du disque de l'utilisateur : aucune lecture ne sort du tampon (toute
 //! position passe par [`Octets`]) et un fichier mal formé donne une [`Erreur`], jamais une panique.
-//! Le module Python natif (`../python`) les expose. Une seule dépendance : `sha2`, pour les empreintes de
-//! l'import des copies ([`empreintes`]).
+//! Le module Python natif (`../python`) les expose. Deux dépendances : `sha2`, pour les empreintes de
+//! l'import des copies ([`empreintes`]), et `miniz_oxide`, pour les cabinets ([`installshield`]).
 
 #![forbid(unsafe_code)]
 
@@ -15,14 +16,19 @@ pub mod ccd;
 pub mod dxt;
 pub mod empreintes;
 pub mod fpm;
+pub mod installshield;
 pub mod iso;
 pub mod maillages_ue;
+pub mod objets_ue;
 pub mod palette;
 pub mod paquet_ue;
 pub mod partie_qwc;
+pub mod parties;
 pub mod peau;
 pub mod schl;
 pub mod shpi;
+pub mod strm;
+pub mod textes_ea;
 pub mod ue;
 pub mod vp6;
 

@@ -14,7 +14,7 @@ Côtés multiples de 4 ; un bloc par carré de 4 × 4 pixels, ligne de blocs apr
 
 ### Blocs SHPI d'EA (HP4 à HP6)
 
-Cherchés dans un flux quelconque. Seules les images DXT sont décodées, au niveau de mip demandé ; les images à palette sont seulement nommées.
+Cherchés dans un flux quelconque. Une image DXT est décodée au niveau de mip demandé, une image à palette en entier (512 × 512 au plus) : un octet par pixel, puis sa palette B V R A, dont le nombre de couleurs est à +4 du bloc attaché `0x2A`.
 
 | Position | Sens |
 |---|---|
@@ -41,7 +41,7 @@ Sides are multiples of 4; one block per 4 × 4 pixel square, row of blocks after
 
 ### EA SHPI blocks (HP4 to HP6)
 
-Searched for in any stream. Only DXT pictures are decoded, at the requested mip level; palette pictures are only named.
+Searched for in any stream. A DXT picture is decoded at the requested mip level, a palette picture in full (at most 512 × 512): one byte per pixel, then its B G R A palette, whose colour count is at +4 of the attached block `0x2A`.
 
 | Offset | Meaning |
 |---|---|
