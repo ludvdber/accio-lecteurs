@@ -521,6 +521,10 @@ impl PaquetUe {
         self.paquet.nom_objet(reference).map_err(valeur_erreur)
     }
 
+    fn musique<'py>(&self, py: Python<'py>) -> Option<(String, Bound<'py, PyBytes>)> {
+        self.paquet.musique(self.donnees.as_bytes(py)).map(|(format, octets)| (format, PyBytes::new(py, octets)))
+    }
+
     fn paquet_de(&self, reference: i64) -> &str {
         self.paquet.paquet_de(reference)
     }

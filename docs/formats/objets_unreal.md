@@ -33,6 +33,8 @@ Dans un paquet Unreal 2, une structure et chaque élément d'un tableau de struc
 
 **Palette.** Après les propriétés : nombre de couleurs (index compact, 256 au plus), puis R, V, B, A sur 4 octets.
 
+**Musique (`.umx`).** Pas de propriété, puis : nom du format (index compact), position de la fin du flux (i32), taille (index compact), octets du morceau.
+
 ## EN
 
 **State frame.** When the export flags hold `0x02000000`, a frame comes before the properties: node and state node (compact indices), 12 bytes, then one more compact index if the node is not zero. The actors of a save file have one.
@@ -63,3 +65,5 @@ In an Unreal 2 package, a struct and each element of an array of structs are the
 **Texture.** After the properties: number of levels (u8), then the first level: offset of its end (i32), size (compact index), pixels, width and height (i32, at most 2,048). The `Format` property is 0 or missing (256 colours), 3 (DXT1), 5 (RGBA8, stored B G R A) or 8 (DXT5). `Palette` points to the palette, `bMasked` makes index 0 transparent.
 
 **Palette.** After the properties: number of colours (compact index, at most 256), then R, G, B, A on 4 bytes.
+
+**Music (`.umx`).** No properties, then: format name (compact index), offset of the end of the stream (i32), size (compact index), bytes of the track.

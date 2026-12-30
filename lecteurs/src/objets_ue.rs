@@ -315,6 +315,21 @@ impl Paquet {
         Ok(Some((self.nom_objet(e.classe)?, self.proprietes(d, debut, fin)?.0)))
     }
 
+    /// Le premier morceau de musique du paquet : son format (« ogg », « it »…, en minuscules) et ses octets. Un objet
+    /// qui a des propriétés n'en est pas un.
+    pub fn musique<'a>(&self, d: &'a [u8]) -> Option<(String, &'a [u8])> {
+        self.tables.exports.iter().filter(|e| e.taille > 0).find_map(|e| {
+            let mut lec = lecteur(d, usize::try_from(e.position).ok()?, d.len(), self.tables.noms.len());
+            if self.nom(lec.index().ok()?) != Ok("None") {
+                return None;
+            }
+            let format = self.nom(lec.index().ok()?).ok()?.to_lowercase();
+            lec.i32().ok()?; // position de la fin du flux
+            let taille = usize::try_from(lec.index().ok()?).ok().filter(|&n| n > 0)?;
+            Some((format, d.get(lec.p..lec.p.checked_add(taille)?)?))
+        })
+    }
+
     /// (position après les propriétés, fin) de l'export `nom` de `classe`.
     pub fn objet(&self, d: &[u8], nom: &str, classe: &str) -> Resultat<Option<(usize, usize)>> {
         let Some(e) = self.export(nom, classe)? else { return Ok(None) };
@@ -583,6 +598,17 @@ mod tests {
         assert!(p.valeurs_du_premier(&d, "Palette").unwrap().is_none());
         assert_eq!(p.classes(&d, "wc"), vec![("WCStarkey", &[5u8][..])]);
         assert_eq!((p.parent("WCStarkey"), p.parent("x")), (Ok("Texture"), Ok("")));
+    }
+
+    #[test]
+    fn musique() {
+        let morceau = |taille| [index(0), index(n("Titre")), vec![0; 4], index(taille), b"OggS".to_vec()].concat();
+        let d = paquet(&[(-3, "Tex0", 0, vrai("bMasked")), (-3, "Harry0", 0, morceau(4))]);
+        assert_eq!(Paquet::lire(&d).unwrap().musique(&d), Some(("titre".into(), &b"OggS"[..])));
+        for taille in [0, -4, 9000] {
+            let d = paquet(&[(-3, "Harry0", 0, morceau(taille))]);
+            assert_eq!(Paquet::lire(&d).unwrap().musique(&d), None, "{taille}");
+        }
     }
 
     #[test]

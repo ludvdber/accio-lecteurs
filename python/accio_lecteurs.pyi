@@ -122,6 +122,9 @@ class PaquetUe:
     def texture_32(self, nom: str) -> tuple[int, int, bytes] | None:
         """(largeur, hauteur, pixels B V R A) d'une texture RGBA8, DXT1 ou DXT5."""
 
+    def musique(self) -> tuple[str, bytes] | None:
+        """(format en minuscules, octets) du premier morceau d'un paquet de musique (`.umx`)."""
+
 def index_compact_ue(octets: bytes, position: int = 0) -> tuple[int, int]:
     """L'entier compact d'Unreal en `position` : (valeur, position après lui)."""
 

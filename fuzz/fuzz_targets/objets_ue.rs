@@ -11,6 +11,7 @@ fuzz_target!(|donnees: &[u8]| {
     // Des propriétés lues n'importe où, puis les objets que les tables annoncent.
     let _ = p.proprietes(donnees, donnees.len() / 2, donnees.len());
     let _ = p.classes(donnees, "");
+    let _ = p.musique(donnees);
     for e in p.tables.exports.iter().take(8) {
         let classe = p.nom_objet(e.classe).unwrap_or_default();
         let _ = p.valeurs_du_premier(donnees, classe);
