@@ -1,6 +1,6 @@
 # Fuzzing des lecteurs (cargo-fuzz, libFuzzer) : chaque cible donne des octets quelconques à un lecteur de
 # accio-lecteurs, qui doit rendre une erreur et jamais paniquer, ni lire hors du tampon. Hors de l'espace de travail
-# (cargo-fuzz exige le sien et une chaîne nightly) : `cargo +nightly fuzz run <cible>`, job `rust` de fuzz.yml.
+# (cargo-fuzz exige le sien et une chaîne nightly) : `cargo +nightly fuzz run <cible>`, job `fuzz` de ci.yml.
 [package]
 name = "accio-lecteurs-fuzz"
 version = "0.0.0"

@@ -9,7 +9,7 @@ HP1, HP2 (`Animation`, Unreal 1) · HP3 (`MeshAnimation`, Unreal 2). Module `ue`
 ### `Animation` (HP1, HP2)
 
 1. **Os de référence** : nom, drapeaux, parent.
-2. **Mouvements** : vitesse de la racine, durée, os de départ, drapeaux, indices des os, puis pour chaque piste ses seuls en-têtes : drapeaux, nombre de rotations, de positions et de temps, échelle des positions. Une image dure 1/30 s.
+2. **Mouvements** : vitesse de la racine, durée, os de départ, drapeaux, indices des os, puis pour chaque piste ses seuls en-têtes : drapeaux, nombre de rotations, de positions et de temps, échelle des positions (f32), durée d'une image en secondes (f32, 1/30).
 3. **Séquences** : nom, groupe, première image, nombre d'images, notifications, cadence.
 4. **Trois tableaux plats**, que les pistes consomment dans l'ordre :
    - rotations en 3 × int16 : chaque composante vaut `sin(entier × π/2 / 32767)`, et `w = √(1 − x² − y² − z²) ≥ 0` ;
@@ -35,7 +35,7 @@ Une **piste** : drapeaux, rotations en `FQuat` réels, positions, temps en image
 ### `Animation` (HP1, HP2)
 
 1. **Reference bones**: name, flags, parent.
-2. **Moves**: root speed, duration, start bone, flags, bone indices, then for each track only its headers: flags, rotation, position and time counts, position scale. A frame lasts 1/30 s.
+2. **Moves**: root speed, duration, start bone, flags, bone indices, then for each track only its headers: flags, rotation, position and time counts, position scale (f32), duration of a frame in seconds (f32, 1/30).
 3. **Sequences**: name, group, first frame, frame count, notifies, rate.
 4. **Three flat arrays**, consumed in order by the tracks:
    - rotations as 3 × int16: each component is `sin(integer × π/2 / 32767)`, and `w = √(1 − x² − y² − z²) ≥ 0`;

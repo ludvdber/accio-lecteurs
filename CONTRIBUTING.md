@@ -18,6 +18,7 @@ Merci de votre aide. Ce dépôt lit des fichiers venus du disque des joueurs : l
 4. Avant d'envoyer :
 
 ```sh
+rustup component add rustfmt
 cargo fmt --all
 cargo clippy --workspace --all-targets --locked -- -D warnings
 cargo test -p accio-lecteurs --locked
@@ -49,6 +50,7 @@ Thank you for helping. This repository reads files from players' disks: the gold
 4. Before sending:
 
 ```sh
+rustup component add rustfmt
 cargo fmt --all
 cargo clippy --workspace --all-targets --locked -- -D warnings
 cargo test -p accio-lecteurs --locked

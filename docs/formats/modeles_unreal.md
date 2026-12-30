@@ -1,6 +1,6 @@
 # Modèles Unreal (`SkeletalMesh`) · Unreal meshes
 
-HP1, HP2 (Unreal 1, version 76) · HP3 (Unreal 2, version 129). Modules `maillages_ue` (lecture) et `peau` (pose à chaque image). Un objet se trouve par la table des exports ([paquets_unreal.md](paquets_unreal.md)) ; la lecture commence après ses propriétés et doit finir pile sur sa fin.
+HP1 (Unreal 1, version 76) · HP2 (Unreal 1, version 79) · HP3 (Unreal 2, version 129). Modules `maillages_ue` (lecture) et `peau` (pose à chaque image). Un objet se trouve par la table des exports ([paquets_unreal.md](paquets_unreal.md)) ; la lecture commence après ses propriétés et doit finir pile sur sa fin.
 
 ## FR
 
