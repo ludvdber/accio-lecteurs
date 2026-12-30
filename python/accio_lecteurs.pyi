@@ -131,3 +131,35 @@ def textes_ccd(donnees: bytes, empreintes: list[int]) -> list[str | None]:
 def images_ccd(donnees: bytes, reduction: int) -> list[tuple[str, int, int, bytes]]:
     """Les illustrations d'un groupe de cartes (`VCPC*.ccd`) : (nom, largeur, hauteur, B V R A opaque), réduites
     `reduction` fois (1 à 16) ; ValueError hors format."""
+
+def entrees_big(chemin: str | os.PathLike[str]) -> list[tuple[str, int, int]] | None:
+    """Les entrées d'une archive EA « BIGF » ou « BIG4 » : (nom tel quel, début, taille), dans l'ordre de la table,
+    sans vérifier qu'elles tiennent dans l'archive ; None pour un autre fichier, OSError s'il ne s'ouvre pas."""
+
+def flux_schl(chemin: str | os.PathLike[str], debut: int, fin: int) -> list[tuple[int, int]]:
+    """(début, taille) de chaque flux audio SCHl…SCEl entier entre `debut` et `fin`, remplissage sauté."""
+
+def flux_schl_a(chemin: str | os.PathLike[str], debut: int, fin: int) -> tuple[int, int] | None:
+    """(début, taille) du flux SCHl qui commence en `debut`, derrière son en-tête ADAT s'il en a un ; None sinon."""
+
+def noms_shpi(flux: bytes) -> list[tuple[str, int]]:
+    """Le nom complet de chaque image des blocs SHPI du flux et la position de son en-tête, sans doublon."""
+
+def image_shpi(flux: bytes, position: int, cote_max: int) -> tuple[int, int, bytes] | None:
+    """(largeur, hauteur, pixels B V R A) de l'image DXT dont l'en-tête est en `position`, au premier niveau de mip
+    qui tient dans `cote_max` ; None pour un autre codage ou une image tronquée."""
+
+def entete_vp6(chemin: str | os.PathLike[str]) -> tuple[bytes, int, int, int] | None:
+    """L'en-tête d'un `.vp6` d'EA : (bloc MVhd, numérateur et dénominateur de la cadence, images annoncées) ; None
+    pour un autre fichier."""
+
+def index_vp6(chemin: str | os.PathLike[str]) -> tuple[
+        tuple[bytes, int, int, int], tuple[int, list[tuple[int, int]]]] | None:
+    """L'en-tête d'un `.vp6`, puis (nombre d'images, images complètes (numéro, position du bloc))."""
+
+def echantillon_ea(banque: bytes, numero: int) -> tuple[int, bytes]:
+    """(fréquence, PCM 16 bits petit-boutiste mono) de l'échantillon `numero` (à partir de 1) d'une banque BNKl ;
+    ValueError s'il n'y est pas."""
+
+def table_sons_ea(flux: bytes, banque: str) -> list[tuple[int, list[int]]]:
+    """La table des sons d'une banque de HP4 : (hachage FNV-1 du nom du son, numéros de ses échantillons)."""

@@ -9,6 +9,8 @@
 
 #![forbid(unsafe_code)]
 
+pub mod banque_ea;
+pub mod big;
 pub mod ccd;
 pub mod dxt;
 pub mod empreintes;
@@ -18,7 +20,10 @@ pub mod palette;
 pub mod paquet_ue;
 pub mod partie_qwc;
 pub mod peau;
+pub mod schl;
+pub mod shpi;
 pub mod ue;
+pub mod vp6;
 
 /// Une erreur de lecture : le message dit ce qui ne se lit pas.
 #[derive(Debug, Clone, PartialEq, Eq)]

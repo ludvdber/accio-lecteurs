@@ -13,6 +13,10 @@ Les lecteurs des fichiers des jeux Harry Potter sur PC (2001–2011), écrits en
 | Modèles FPM d'EA (FPM4, FPM8) | HP5, HP6 | `fpm` |
 | Textures compressées DXT1 et DXT5 | HP3 à HP6 | `dxt` |
 | Partie de la Coupe du Monde de Quidditch : cartes possédées, cartes gagnées, records, défis | Quidditch | `partie_qwc` |
+| Archives BIG et flux audio SCHl d'EA | HP4 à HP6 | `big`, `schl` |
+| Blocs d'images SHPI d'EA | HP4 à HP6 | `shpi` |
+| Banques de sons BNKl et codage EA-XA | HP4 | `banque_ea` |
+| Index des cinématiques VP6 d'EA | HP4 à HP8 | `vp6` |
 | Textes et illustrations des cartes de la Coupe du Monde de Quidditch (`.ccd`) | Quidditch | `ccd` |
 | Empreintes SHA-256 des fichiers d'une copie importée, sur plusieurs cœurs | tous | `empreintes` |
 
@@ -66,6 +70,10 @@ Readers for the file formats of the Harry Potter PC games (2001–2011), written
 | EA FPM models (FPM4, FPM8) | HP5, HP6 | `fpm` |
 | DXT1 and DXT5 compressed textures | HP3 to HP6 | `dxt` |
 | Quidditch World Cup save: cards owned, cards won, records, challenges | Quidditch | `partie_qwc` |
+| EA BIG archives and SCHl audio streams | HP4 to HP6 | `big`, `schl` |
+| EA SHPI picture blocks | HP4 to HP6 | `shpi` |
+| BNKl sound banks and EA-XA coding | HP4 | `banque_ea` |
+| Index of EA VP6 movies | HP4 to HP8 | `vp6` |
 | Quidditch World Cup texts and card pictures (`.ccd`) | Quidditch | `ccd` |
 | SHA-256 fingerprints of an imported copy's files, on several cores | all | `empreintes` |
 

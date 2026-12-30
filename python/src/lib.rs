@@ -6,10 +6,13 @@
 #![deny(unsafe_code)]
 
 use std::collections::HashMap;
+use std::fs::File;
 use std::path::PathBuf;
 use std::sync::{Arc, Mutex};
 use std::thread;
 
+use lecteurs::banque_ea;
+use lecteurs::big;
 use lecteurs::ccd;
 use lecteurs::dxt;
 use lecteurs::empreintes;
@@ -17,7 +20,10 @@ use lecteurs::fpm::Modele;
 use lecteurs::maillages_ue;
 use lecteurs::partie_qwc::Partie as PartieQwc;
 use lecteurs::peau::{self, Influence};
+use lecteurs::schl;
+use lecteurs::shpi;
 use lecteurs::ue::{self, AnimationUe1, AnimationUe2};
+use lecteurs::vp6;
 use lecteurs::{palette, paquet_ue};
 use pyo3::exceptions::PyValueError;
 use pyo3::prelude::*;
@@ -83,6 +89,74 @@ fn decoder_dxt<'py>(
 #[pyfunction]
 fn a_de_la_transparence(pixels: &[u8]) -> bool {
     dxt::a_de_la_transparence(pixels)
+}
+
+/// Les entrées d'une archive BIG d'EA : `(nom, début, taille)`, None si ce n'en est pas une.
+#[pyfunction]
+fn entrees_big(py: Python<'_>, chemin: PathBuf) -> PyResult<Option<Vec<(String, u64, u64)>>> {
+    let lues = py.detach(|| big::entrees(&mut File::open(chemin)?))?;
+    Ok(lues.map(|l| l.into_iter().map(|e| (e.nom, e.debut, e.taille)).collect()))
+}
+
+/// Les flux audio SCHl…SCEl d'un fichier entre `debut` et `fin` : `(début, taille)`.
+#[pyfunction]
+fn flux_schl(py: Python<'_>, chemin: PathBuf, debut: u64, fin: u64) -> PyResult<Vec<(u64, u64)>> {
+    Ok(py.detach(|| schl::flux(File::open(chemin)?, debut, fin, false))?)
+}
+
+/// Le flux SCHl qui commence en `debut`, derrière son en-tête ADAT s'il en a un ; None sinon.
+#[pyfunction]
+fn flux_schl_a(py: Python<'_>, chemin: PathBuf, debut: u64, fin: u64) -> PyResult<Option<(u64, u64)>> {
+    Ok(py.detach(|| schl::flux_a(File::open(chemin)?, debut, fin))?)
+}
+
+/// Le nom complet de chaque image des blocs SHPI d'un flux et la position de son en-tête.
+#[pyfunction]
+fn noms_shpi(flux: &[u8]) -> Vec<(String, usize)> {
+    shpi::noms(flux)
+}
+
+type ImageLue<'py> = (usize, usize, Bound<'py, PyBytes>);
+
+/// L'image DXT dont l'en-tête est en `position`, au premier niveau qui tient dans `cote_max` ; None sinon.
+#[pyfunction]
+fn image_shpi<'py>(py: Python<'py>, flux: &[u8], position: usize, cote_max: usize) -> Option<ImageLue<'py>> {
+    let (l, h, pixels) = py.detach(|| shpi::image(flux, position, cote_max))?;
+    Some((l, h, PyBytes::new(py, &pixels)))
+}
+
+type EnteteVp6<'py> = (Bound<'py, PyBytes>, u32, u32, u32);
+
+fn entete_en_python(py: Python<'_>, e: vp6::Entete) -> EnteteVp6<'_> {
+    (PyBytes::new(py, &e.brut), e.numerateur, e.denominateur, e.images)
+}
+
+/// L'en-tête d'un `.vp6` : `(bloc MVhd, numérateur et dénominateur de la cadence, images annoncées)`.
+#[pyfunction]
+fn entete_vp6(py: Python<'_>, chemin: PathBuf) -> PyResult<Option<EnteteVp6<'_>>> {
+    let e = py.detach(|| vp6::entete(&mut File::open(chemin)?))?;
+    Ok(e.map(|e| entete_en_python(py, e)))
+}
+
+/// L'en-tête d'un `.vp6`, le nombre de ses images et ses images complètes `(numéro, position)`.
+#[pyfunction]
+fn index_vp6(py: Python<'_>, chemin: PathBuf) -> PyResult<Option<(EnteteVp6<'_>, vp6::Completes)>> {
+    let lu = py.detach(|| vp6::index(File::open(chemin)?))?;
+    Ok(lu.map(|(e, completes)| (entete_en_python(py, e), completes)))
+}
+
+/// L'échantillon `numero` (à partir de 1) d'une banque BNKl : `(fréquence, PCM 16 bits petit-boutiste mono)`.
+#[pyfunction]
+fn echantillon_ea<'py>(py: Python<'py>, banque: &[u8], numero: usize) -> PyResult<(u32, Bound<'py, PyBytes>)> {
+    let (f, pcm) = py.detach(|| banque_ea::echantillon(banque, numero)).map_err(|e| PyValueError::new_err(e.0))?;
+    let octets: Vec<u8> = pcm.iter().flat_map(|v| v.to_le_bytes()).collect();
+    Ok((f, PyBytes::new(py, &octets)))
+}
+
+/// La table des sons d'une banque de HP4 : `(hachage FNV-1 du son, numéros de ses échantillons)`.
+#[pyfunction]
+fn table_sons_ea(flux: &[u8], banque: &str) -> banque_ea::Sons {
+    banque_ea::table_sons(flux, banque)
 }
 
 type Tableau = (usize, usize);
@@ -539,6 +613,15 @@ fn accio_lecteurs(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_function(wrap_pyfunction!(cles_ue2, m)?)?;
     m.add_function(wrap_pyfunction!(tables_ue, m)?)?;
     m.add_function(wrap_pyfunction!(bgra_de_palette, m)?)?;
+    m.add_function(wrap_pyfunction!(entrees_big, m)?)?;
+    m.add_function(wrap_pyfunction!(flux_schl, m)?)?;
+    m.add_function(wrap_pyfunction!(flux_schl_a, m)?)?;
+    m.add_function(wrap_pyfunction!(noms_shpi, m)?)?;
+    m.add_function(wrap_pyfunction!(image_shpi, m)?)?;
+    m.add_function(wrap_pyfunction!(entete_vp6, m)?)?;
+    m.add_function(wrap_pyfunction!(index_vp6, m)?)?;
+    m.add_function(wrap_pyfunction!(echantillon_ea, m)?)?;
+    m.add_function(wrap_pyfunction!(table_sons_ea, m)?)?;
     m.add_function(wrap_pyfunction!(textes_ccd, m)?)?;
     m.add_function(wrap_pyfunction!(images_ccd, m)?)?;
     m.add_class::<Peau>()?;
