@@ -1,12 +1,15 @@
 //! Les lecteurs des formats des jeux, pour le launcher : modèles et textures d'EA (HP4 à HP6),
 //! tables, modèles, animations et images à palette des paquets Unreal (HP1 à HP3), la pose des
-//! modèles à chaque image, et la partie de Coupe du Monde de Quidditch.
+//! modèles à chaque image, et la partie, les textes et les cartes de la Coupe du Monde de Quidditch.
 //!
 //! Ils lisent des fichiers venus du disque de l'utilisateur : aucune lecture ne sort du tampon (toute
 //! position passe par [`Octets`]) et un fichier mal formé donne une [`Erreur`], jamais une panique.
 //! Le module Python natif (`../python`) les expose. Une seule dépendance : `sha2`, pour les empreintes de
 //! l'import des copies ([`empreintes`]).
 
+#![forbid(unsafe_code)]
+
+pub mod ccd;
 pub mod dxt;
 pub mod empreintes;
 pub mod fpm;
@@ -28,6 +31,9 @@ impl std::fmt::Display for Erreur {
 }
 
 impl std::error::Error for Erreur {}
+
+/// Plus longue chaîne lue (un nom de texture ou d'image).
+pub(crate) const CHAINE_MAX: usize = 1024;
 
 pub type Resultat<T> = Result<T, Erreur>;
 
@@ -67,10 +73,11 @@ impl Octets<'_> {
         Ok(f32::from_le_bytes([b[0], b[1], b[2], b[3]]))
     }
 
-    /// La chaîne terminée par un zéro qui commence en p, lue en latin-1 (un octet = un caractère).
+    /// La chaîne terminée par un zéro qui commence en p ([`CHAINE_MAX`] octets au plus), lue en latin-1 (un octet = un caractère).
     pub fn chaine(&self, p: usize) -> Resultat<String> {
         let reste = self.0.get(p..).ok_or_else(|| Erreur("chaîne hors du fichier".into()))?;
-        let fin = reste.iter().position(|&b| b == 0).ok_or_else(|| Erreur("chaîne sans fin".into()))?;
+        let fin =
+            reste.iter().take(CHAINE_MAX + 1).position(|&b| b == 0).ok_or_else(|| Erreur("chaîne sans fin".into()))?;
         Ok(reste[..fin].iter().map(|&b| char::from(b)).collect())
     }
 }

@@ -111,6 +111,22 @@ jobs:
           printf abc > abc.bin
           python -c "import accio_lecteurs as m; (s, n, e), = m.Empreintes(['abc.bin']).resultats(); assert (s[:8], n, e) == ('ba7816bf', 3, '')"
 
+  # Les tests de la bibliothèque sous Miri : l'interprète de Rust y voit une lecture hors bornes ou une
+  # valeur non initialisée que l'exécution normale laisse passer.
+  miri:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Toolchain
+        run: rustup toolchain install nightly-2026-12-01 --profile minimal --component miri,rust-src
+      - name: Tests sous Miri
+        env:
+          MIRIFLAGS: -Zmiri-disable-isolation
+        run: cargo +nightly-2026-12-01 miri test -p accio-lecteurs
+
   # Les lecteurs face à des fichiers fabriqués : jamais de panique (cargo-fuzz, AddressSanitizer).
   # Deux minutes par cible à chaque push, dix le lundi.
   fuzz:
@@ -119,7 +135,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        cible: [tables_ue, maillages_ue, animations_ue, fpm, dxt, peau, partie_qwc]
+        cible: [tables_ue, maillages_ue, animations_ue, fpm, dxt, peau, partie_qwc, ccd]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:

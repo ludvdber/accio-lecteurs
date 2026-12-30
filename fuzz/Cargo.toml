@@ -58,10 +58,18 @@ name = "peau"
 path = "fuzz_targets/peau.rs"
 test = false
 doc = false
+bench = false
 
 [[bin]]
 name = "partie_qwc"
 path = "fuzz_targets/partie_qwc.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "ccd"
+path = "fuzz_targets/ccd.rs"
 test = false
 doc = false
 bench = false
