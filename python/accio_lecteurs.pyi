@@ -1,6 +1,7 @@
 """Le module natif du launcher : les lecteurs Rust des formats des jeux (`lecteurs/`)."""
 
 import os
+from collections.abc import Callable, Iterator
 
 Point = tuple[float, float, float]
 UV = tuple[float, float]
@@ -178,3 +179,16 @@ class ImageIso:
 
     def fermer(self) -> None:
         """Ferme le fichier ; toute lecture ensuite lève ValueError."""
+
+class Cabinet:
+    """Un jeu de cabinets InstallShield 6 et suivants. `lire(nom, position, octets)` rend les octets demandés de
+    `<base>1.hdr`, `<base>1.cab`… (moins à la fin du fichier), None si ce fichier manque ; ce qu'elle lève remonte.
+    ValueError si le cabinet est abîmé ou d'un autre format."""
+
+    def __init__(self, lire: Callable[[str, int, int], bytes | None], base: str = "data") -> None: ...
+
+    def fichiers(self) -> list[tuple[str, int, bool]]:
+        """(chemin, taille, a un contenu) de chaque entrée de la table, dans l'ordre."""
+
+    def contenu(self, index: int) -> Iterator[bytes]:
+        """Le contenu décompressé d'une entrée, par morceaux ; jamais plus que la taille annoncée."""

@@ -101,3 +101,10 @@ path = "fuzz_targets/iso.rs"
 test = false
 doc = false
 bench = false
+
+[[bin]]
+name = "installshield"
+path = "fuzz_targets/installshield.rs"
+test = false
+doc = false
+bench = false

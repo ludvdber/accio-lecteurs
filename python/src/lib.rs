@@ -17,6 +17,7 @@ use lecteurs::ccd;
 use lecteurs::dxt;
 use lecteurs::empreintes;
 use lecteurs::fpm::Modele;
+use lecteurs::installshield;
 use lecteurs::iso;
 use lecteurs::maillages_ue;
 use lecteurs::partie_qwc::Partie as PartieQwc;
@@ -212,6 +213,70 @@ impl ImageIso {
     /// Ferme le fichier ; toute lecture ensuite est refusée.
     fn fermer(&self) {
         self.image.lock().unwrap_or_else(PoisonError::into_inner).take();
+    }
+}
+
+/// Un jeu de cabinets InstallShield. `lire(nom, position, octets)` rend des octets de `data1.hdr`, `data1.cab`…, ou None.
+#[pyclass(frozen)]
+struct Cabinet {
+    cabinet: installshield::Cabinet,
+    lire: Py<PyAny>,
+}
+
+/// Une lecture par Python ; son exception traverse Rust telle quelle.
+fn lire_par_python(lire: &Py<PyAny>, nom: &str, position: u64, octets: usize) -> std::io::Result<Option<Vec<u8>>> {
+    Python::attach(|py| {
+        let lu = lire.call1(py, (nom, position, octets))?.into_bound(py);
+        if lu.is_none() {
+            return Ok(None);
+        }
+        let octets = lu.cast::<PyBytes>().map_err(PyErr::from)?;
+        Ok(Some(octets.as_bytes().to_vec()))
+    })
+}
+
+#[pymethods]
+impl Cabinet {
+    #[new]
+    #[pyo3(signature = (lire, base = "data"))]
+    fn new(py: Python<'_>, lire: Py<PyAny>, base: &str) -> PyResult<Self> {
+        let cabinet = py
+            .detach(|| installshield::Cabinet::ouvrir(base, |n: &str, p, o| lire_par_python(&lire, n, p, o)))
+            .map_err(erreur_disque)?;
+        Ok(Cabinet { cabinet, lire })
+    }
+
+    /// `(chemin, taille, a un contenu)` de chaque entrée de la table, dans l'ordre.
+    fn fichiers(&self) -> Vec<(&str, u64, bool)> {
+        self.cabinet.fichiers.iter().map(|f| (f.chemin.as_str(), f.taille, f.valide)).collect()
+    }
+
+    /// Le contenu décompressé d'une entrée, par morceaux.
+    fn contenu(slf: Bound<'_, Self>, index: usize) -> PyResult<ContenuCabinet> {
+        let contenu = slf.get().cabinet.contenu(index).map_err(erreur_disque)?;
+        Ok(ContenuCabinet { cabinet: slf.unbind(), contenu })
+    }
+}
+
+/// L'itérateur que rend `Cabinet.contenu`.
+#[pyclass]
+struct ContenuCabinet {
+    cabinet: Py<Cabinet>,
+    contenu: installshield::Contenu,
+}
+
+#[pymethods]
+impl ContenuCabinet {
+    fn __iter__(slf: PyRef<'_, Self>) -> PyRef<'_, Self> {
+        slf
+    }
+
+    fn __next__<'py>(&mut self, py: Python<'py>) -> PyResult<Option<Bound<'py, PyBytes>>> {
+        let (c, contenu) = (self.cabinet.get(), &mut self.contenu);
+        let morceau = py
+            .detach(|| c.cabinet.suite(contenu, |n: &str, p, o| lire_par_python(&c.lire, n, p, o)))
+            .map_err(erreur_disque)?;
+        Ok((!morceau.is_empty()).then(|| PyBytes::new(py, &morceau)))
     }
 }
 
@@ -682,6 +747,7 @@ fn accio_lecteurs(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_function(wrap_pyfunction!(images_ccd, m)?)?;
     m.add_class::<Peau>()?;
     m.add_class::<ImageIso>()?;
+    m.add_class::<Cabinet>()?;
     m.add_function(wrap_pyfunction!(partie_qwc, m)?)?;
     m.add_class::<Empreintes>()?;
     Ok(())

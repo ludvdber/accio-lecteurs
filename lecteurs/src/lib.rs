@@ -4,8 +4,8 @@
 //!
 //! Ils lisent des fichiers venus du disque de l'utilisateur : aucune lecture ne sort du tampon (toute
 //! position passe par [`Octets`]) et un fichier mal formé donne une [`Erreur`], jamais une panique.
-//! Le module Python natif (`../python`) les expose. Une seule dépendance : `sha2`, pour les empreintes de
-//! l'import des copies ([`empreintes`]).
+//! Le module Python natif (`../python`) les expose. Deux dépendances : `sha2`, pour les empreintes de
+//! l'import des copies ([`empreintes`]), et `miniz_oxide`, pour les cabinets ([`installshield`]).
 
 #![forbid(unsafe_code)]
 
@@ -15,6 +15,7 @@ pub mod ccd;
 pub mod dxt;
 pub mod empreintes;
 pub mod fpm;
+pub mod installshield;
 pub mod iso;
 pub mod maillages_ue;
 pub mod palette;
