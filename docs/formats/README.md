@@ -16,6 +16,8 @@
 | Archives BIG, flux SCHl · Archives, streams | HP4–HP6 | [archives_ea.md](archives_ea.md) | `big`, `schl` |
 | Banques BNKl, EA-XA · Sound banks | HP4 | [banques_ea.md](banques_ea.md) | `banque_ea` |
 | Cinématiques VP6 · VP6 movies | HP4–HP8 | [vp6.md](vp6.md) | `vp6` |
+| Parties enregistrées · Saved games | HP4–HP8 | [parties.md](parties.md) | `parties` |
+| Textes d'EA · EA texts | HP4, HP6 | [textes_ea.md](textes_ea.md) | `textes_ea` |
 | Partie de Quidditch · Quidditch save | Quidditch | [partie_qwc.md](partie_qwc.md) | `partie_qwc` |
 | Images de disque · Disc images | HP1–HP7 | [iso.md](iso.md) | `iso` |
 | Cabinets InstallShield · InstallShield cabinets | HP1, HP2 | [installshield.md](installshield.md) | `installshield` |

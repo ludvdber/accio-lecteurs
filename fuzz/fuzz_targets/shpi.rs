@@ -12,4 +12,9 @@ fuzz_target!(|donnees: &[u8]| {
         }
     }
     let _ = shpi::image(donnees, 0, 64);
+    for q in shpi::uniques(donnees, *b"BEAN").into_iter().chain([0]) {
+        if let Some((l, h, pixels)) = shpi::image_palette(donnees, q) {
+            assert_eq!(pixels.len(), l * h * 4);
+        }
+    }
 });

@@ -22,16 +22,19 @@ use lecteurs::iso;
 use lecteurs::maillages_ue;
 use lecteurs::objets_ue::{self, Brute, Lue, Propriete, Valeur};
 use lecteurs::partie_qwc::Partie as PartieQwc;
+use lecteurs::parties;
 use lecteurs::peau::{self, Influence};
 use lecteurs::schl;
 use lecteurs::shpi;
 use lecteurs::strm;
+use lecteurs::textes_ea;
 use lecteurs::ue::{self, AnimationUe1, AnimationUe2};
 use lecteurs::vp6;
 use lecteurs::{palette, paquet_ue};
 use pyo3::exceptions::PyValueError;
 use pyo3::prelude::*;
 use pyo3::types::{PyBool, PyBytes, PyDict, PyList, PyString, PyTuple};
+use pyo3::IntoPyObjectExt;
 
 type Point = (f64, f64, f64);
 type Uv = (f64, f64);
@@ -126,6 +129,19 @@ type ImageLue<'py> = (usize, usize, Bound<'py, PyBytes>);
 #[pyfunction]
 fn image_shpi<'py>(py: Python<'py>, flux: &[u8], position: usize, cote_max: usize) -> Option<ImageLue<'py>> {
     let (l, h, pixels) = py.detach(|| shpi::image(flux, position, cote_max))?;
+    Some((l, h, PyBytes::new(py, &pixels)))
+}
+
+/// Les positions des images uniques d'un bloc SHPI au nom court `nom` (4 octets).
+#[pyfunction]
+fn uniques_shpi(flux: &[u8], nom: [u8; 4]) -> Vec<usize> {
+    shpi::uniques(flux, nom)
+}
+
+/// L'image à palette dont l'en-tête est en `position` ; None sinon.
+#[pyfunction]
+fn image_palette_shpi<'py>(py: Python<'py>, flux: &[u8], position: usize) -> Option<ImageLue<'py>> {
+    let (l, h, pixels) = shpi::image_palette(flux, position)?;
     Some((l, h, PyBytes::new(py, &pixels)))
 }
 
@@ -866,6 +882,78 @@ fn images_ccd<'py>(
     Ok(images.into_iter().map(|i| (i.nom, i.largeur, i.hauteur, PyBytes::new(py, &i.bvra))).collect())
 }
 
+type FicheHp4 = (usize, String, String, String, i32, i32);
+
+/// Les emplacements occupés de HP4 : `(numéro, nom, jour, heure, rang, boucliers)`.
+#[pyfunction]
+fn fiches_hp4(donnees: &[u8]) -> PyResult<Vec<FicheHp4>> {
+    let lues = parties::fiches_hp4(donnees).map_err(valeur_erreur)?;
+    Ok(lues.into_iter().map(|f| (f.numero, f.nom, f.jour, f.heure, f.rang, f.boucliers)).collect())
+}
+
+type EntiteLue<'py> = (String, Vec<(u32, Bound<'py, PyBytes>)>);
+
+/// Les entités du corps d'un emplacement de HP4 : `(nom, [(attribut, valeur brute)])`.
+#[pyfunction]
+fn entites_hp4<'py>(py: Python<'py>, corps: &[u8]) -> PyResult<Vec<EntiteLue<'py>>> {
+    let lues = parties::entites_hp4(corps).map_err(valeur_erreur)?;
+    let attributs = |a: Vec<(u32, &[u8])>| a.into_iter().map(|(i, b)| (i, PyBytes::new(py, b))).collect();
+    Ok(lues.into_iter().map(|e| (e.nom, attributs(e.attributs))).collect())
+}
+
+type PartieHp5<'py> = (usize, parties::DateEa, u32, u32, Option<u32>, Option<Bound<'py, PyBytes>>);
+
+/// Les emplacements de HP5 : `(numéro, date, pourcentage, chapitre, points de découverte, drapeaux)`.
+#[pyfunction]
+fn parties_hp5<'py>(py: Python<'py>, donnees: &[u8]) -> PyResult<Vec<PartieHp5<'py>>> {
+    let lues = parties::parties_hp5(donnees).map_err(valeur_erreur)?;
+    let rendre = |p: parties::PartieHp5<'_>| {
+        (p.numero, p.date, p.pourcentage, p.chapitre, p.decouverte, p.drapeaux.map(|d| PyBytes::new(py, d)))
+    };
+    Ok(lues.into_iter().map(rendre).collect())
+}
+
+/// Une partie de HP6 : `(date, [(section, [(clé, valeur)])])`.
+#[pyfunction]
+fn partie_hp6(donnees: &[u8]) -> PyResult<(parties::DateEa, Vec<parties::Section>)> {
+    parties::partie_hp6(donnees).map_err(valeur_erreur)
+}
+
+/// Les valeurs d'une partie de HP7 ou HP8 : `[(nom, entier ou réel)]`.
+#[pyfunction]
+fn partie_hp7<'py>(py: Python<'py>, donnees: &[u8]) -> PyResult<Vec<(String, Bound<'py, PyAny>)>> {
+    let lues = parties::partie_hp7(donnees).map_err(valeur_erreur)?;
+    lues.into_iter()
+        .map(|(nom, v)| {
+            Ok((
+                nom,
+                match v {
+                    parties::Nombre::Entier(v) => v.into_bound_py_any(py)?,
+                    parties::Nombre::Reel(v) => v.into_bound_py_any(py)?,
+                },
+            ))
+        })
+        .collect()
+}
+
+/// Les textes de la plus grande table LOCH/LOCL d'un flux de HP4, par rang.
+#[pyfunction]
+fn textes_loc(flux: &[u8]) -> Vec<String> {
+    textes_ea::textes_loc(flux)
+}
+
+/// Les paires (empreinte de la clé, rang du texte) d'un flux de HP4.
+#[pyfunction]
+fn rangs_loc(flux: &[u8]) -> Vec<(u32, u32)> {
+    textes_ea::rangs_loc(flux)
+}
+
+/// Les textes des tables TX d'un flux de HP6 : `[(empreinte de la clé, texte)]`.
+#[pyfunction]
+fn textes_tx(flux: &[u8]) -> Vec<(u32, String)> {
+    textes_ea::textes_tx(flux)
+}
+
 #[pymodule]
 fn accio_lecteurs(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_function(wrap_pyfunction!(lire_fpm, m)?)?;
@@ -899,6 +987,16 @@ fn accio_lecteurs(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_function(wrap_pyfunction!(chaine_ue, m)?)?;
     m.add_function(wrap_pyfunction!(elements_strm, m)?)?;
     m.add_function(wrap_pyfunction!(partie_qwc, m)?)?;
+    m.add_function(wrap_pyfunction!(fiches_hp4, m)?)?;
+    m.add_function(wrap_pyfunction!(entites_hp4, m)?)?;
+    m.add_function(wrap_pyfunction!(parties_hp5, m)?)?;
+    m.add_function(wrap_pyfunction!(partie_hp6, m)?)?;
+    m.add_function(wrap_pyfunction!(partie_hp7, m)?)?;
+    m.add_function(wrap_pyfunction!(textes_loc, m)?)?;
+    m.add_function(wrap_pyfunction!(rangs_loc, m)?)?;
+    m.add_function(wrap_pyfunction!(textes_tx, m)?)?;
+    m.add_function(wrap_pyfunction!(uniques_shpi, m)?)?;
+    m.add_function(wrap_pyfunction!(image_palette_shpi, m)?)?;
     m.add_class::<Empreintes>()?;
     Ok(())
 }

@@ -122,3 +122,17 @@ path = "fuzz_targets/strm.rs"
 test = false
 doc = false
 bench = false
+
+[[bin]]
+name = "parties"
+path = "fuzz_targets/parties.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "textes_ea"
+path = "fuzz_targets/textes_ea.rs"
+test = false
+doc = false
+bench = false

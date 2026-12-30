@@ -14,6 +14,8 @@ Les lecteurs des fichiers des jeux Harry Potter sur PC (2001–2011), écrits en
 | Modèles FPM d'EA (FPM4, FPM8) | HP5, HP6 | `fpm` |
 | Flux STRM d'EA (`.str`, `.shd`, `.ffs`) | HP5, HP6 | `strm` |
 | Textures compressées DXT1 et DXT5 | HP3 à HP6 | `dxt` |
+| Parties enregistrées, en lecture seule | HP4 à HP8 | `parties` |
+| Tables de textes d'EA (`LOCH`, `TX`) | HP4, HP6 | `textes_ea` |
 | Partie de la Coupe du Monde de Quidditch : cartes possédées, cartes gagnées, records, défis | Quidditch | `partie_qwc` |
 | Archives BIG et flux audio SCHl d'EA | HP4 à HP6 | `big`, `schl` |
 | Blocs d'images SHPI d'EA | HP4 à HP6 | `shpi` |
@@ -75,6 +77,8 @@ Readers for the file formats of the Harry Potter PC games (2001–2011), written
 | EA FPM models (FPM4, FPM8) | HP5, HP6 | `fpm` |
 | EA STRM streams (`.str`, `.shd`, `.ffs`) | HP5, HP6 | `strm` |
 | DXT1 and DXT5 compressed textures | HP3 to HP6 | `dxt` |
+| Saved games, read-only | HP4 to HP8 | `parties` |
+| EA text tables (`LOCH`, `TX`) | HP4, HP6 | `textes_ea` |
 | Quidditch World Cup save: cards owned, cards won, records, challenges | Quidditch | `partie_qwc` |
 | EA BIG archives and SCHl audio streams | HP4 to HP6 | `big`, `schl` |
 | EA SHPI picture blocks | HP4 to HP6 | `shpi` |

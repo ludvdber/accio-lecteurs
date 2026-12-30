@@ -244,3 +244,36 @@ class Cabinet:
 
     def contenu(self, index: int) -> Iterator[bytes]:
         """Le contenu décompressé d'une entrée, par morceaux ; jamais plus que la taille annoncée."""
+
+def uniques_shpi(flux: bytes, nom: bytes) -> list[int]:
+    """La position de l'image de chaque bloc SHPI à une seule image de nom court `nom` (4 octets)."""
+
+def image_palette_shpi(flux: bytes, position: int) -> tuple[int, int, bytes] | None:
+    """(largeur, hauteur, pixels B V R A) de l'image SHPI à palette (code 0x7B) dont l'en-tête est en `position`."""
+
+def fiches_hp4(donnees: bytes) -> list[tuple[int, str, str, str, int, int]]:
+    """(numéro de 1 à 3, nom, jour, heure, rang, boucliers) de chaque emplacement occupé de `HPGOF`, dont l'en-tête
+    suffit ; ValueError hors format."""
+
+def entites_hp4(corps: bytes) -> list[tuple[str, list[tuple[int, bytes]]]]:
+    """(nom, [(attribut, valeur brute)]) de chaque entité du corps d'un emplacement de HP4."""
+
+def parties_hp5(donnees: bytes) -> list[tuple[int, list[int], int, int, int | None, bytes | None]]:
+    """(numéro de 1 à 3, date, pourcentage, chapitre, points de découverte, drapeaux) de chaque emplacement de
+    `HPOOTP` ; les deux derniers valent None sans son corps. Date : année, mois, jour de la semaine, jour, heure,
+    minute, seconde. ValueError hors format."""
+
+def partie_hp6(donnees: bytes) -> tuple[list[int], list[tuple[int, list[tuple[int, int]]]]]:
+    """(date, [(section, [(clé, valeur)])]) de `HPHBP0` à `HPHBP2` ; ValueError hors format."""
+
+def partie_hp7(donnees: bytes) -> list[tuple[str, int | float]]:
+    """(nom, valeur) de chaque nom d'`auto.sav` (HP7, HP8), 0 pour un nom sans valeur ; ValueError hors format."""
+
+def textes_loc(flux: bytes) -> list[str]:
+    """Les textes de la plus grande table LOCH/LOCL d'un flux de HP4, par rang ; vide sans table."""
+
+def rangs_loc(flux: bytes) -> list[tuple[int, int]]:
+    """(empreinte de la clé, rang du texte) d'un flux de HP4 ; vide sans ce bloc."""
+
+def textes_tx(flux: bytes) -> list[tuple[int, str]]:
+    """(empreinte de la clé, texte) de chaque texte des tables TX d'un flux de HP6."""

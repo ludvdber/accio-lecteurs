@@ -4,7 +4,7 @@ build-backend = "maturin"
 
 [project]
 name = "accio-lecteurs"
-version = "0.1.0"
+version = "0.2.0"
 description = "Le module Python natif des lecteurs des fichiers des jeux Harry Potter (paquets Unreal, modèles FPM, textures DXT), pour Accio Launcher"
 requires-python = ">=3.14"
 license = "GPL-3.0-only"
