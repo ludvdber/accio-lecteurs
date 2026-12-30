@@ -320,10 +320,12 @@ impl Paquet {
     pub fn musique<'a>(&self, d: &'a [u8]) -> Option<(String, &'a [u8])> {
         self.tables.exports.iter().filter(|e| e.taille > 0).find_map(|e| {
             let mut lec = lecteur(d, usize::try_from(e.position).ok()?, d.len(), self.tables.noms.len());
-            if self.nom(lec.index().ok()?) != Ok("None") {
+            // Un index négatif ne désigne aucun nom : `nom` le compterait depuis la fin de la table.
+            let mut nom = || self.nom(lec.index().ok().filter(|&i| i >= 0)?).ok();
+            if nom()? != "None" {
                 return None;
             }
-            let format = self.nom(lec.index().ok()?).ok()?.to_lowercase();
+            let format = nom()?.to_lowercase();
             lec.i32().ok()?; // position de la fin du flux
             let taille = usize::try_from(lec.index().ok()?).ok().filter(|&n| n > 0)?;
             Some((format, d.get(lec.p..lec.p.checked_add(taille)?)?))
@@ -605,6 +607,9 @@ mod tests {
         let morceau = |taille| [index(0), index(n("Titre")), vec![0; 4], index(taille), b"OggS".to_vec()].concat();
         let d = paquet(&[(-3, "Tex0", 0, vrai("bMasked")), (-3, "Harry0", 0, morceau(4))]);
         assert_eq!(Paquet::lire(&d).unwrap().musique(&d), Some(("titre".into(), &b"OggS"[..])));
+        let negatif = [index(0), index(-1), vec![0; 4], index(4), b"OggS".to_vec()].concat();
+        let d = paquet(&[(-3, "Harry0", 0, negatif)]);
+        assert_eq!(Paquet::lire(&d).unwrap().musique(&d), None);
         for taille in [0, -4, 9000] {
             let d = paquet(&[(-3, "Harry0", 0, morceau(taille))]);
             assert_eq!(Paquet::lire(&d).unwrap().musique(&d), None, "{taille}");
