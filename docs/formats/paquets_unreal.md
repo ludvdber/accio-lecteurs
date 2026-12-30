@@ -1,6 +1,6 @@
 # Paquets Unreal 1 et 2 · Unreal 1 and 2 packages
 
-HP1, HP2 (Unreal 1, version 76) · HP3 (Unreal 2, version 129) · sauvegardes comprises · save files included. Module `paquet_ue`.
+HP1 (Unreal 1, version 76) · HP2 (Unreal 1, version 79) · HP3 (Unreal 2, version 129) · sauvegardes comprises · save files included. Module `paquet_ue`.
 
 ## FR
 

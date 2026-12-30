@@ -1,4 +1,4 @@
-"""Le module natif du launcher : les lecteurs Rust des formats des jeux (rust/lecteurs)."""
+"""Le module natif du launcher : les lecteurs Rust des formats des jeux (`lecteurs/`)."""
 
 import os
 

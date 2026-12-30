@@ -1,6 +1,6 @@
-//! `accio_lecteurs` : le module Python natif du launcher (lecteurs d'`accio-lecteurs`').
+//! `accio_lecteurs` : le module Python natif des lecteurs d'`accio-lecteurs`.
 //!
-//! Les signatures et les types rendus sont dans `accio_lecteurs.pyi` (mypy strict de `src/core`).
+//! Les signatures et les types rendus sont dans `accio_lecteurs.pyi` (mypy strict de `src/core`, chez le launcher).
 //! Toute erreur de lecture devient un `ValueError`, que les appelants attrapent déjà.
 
 use std::collections::HashMap;

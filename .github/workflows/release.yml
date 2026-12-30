@@ -2,14 +2,14 @@
 # `python/pyproject.toml`) construit ICI les deux roues du module Python `accio_lecteurs`, puis
 # publie la release qui les porte.
 #
-#   - Windows x64 : la roue que prend l'exe du launcher.
+#   - Windows x64.
 #   - Linux x86_64, glibc 2.35 (conteneur ubuntu:22.04, comme l'AppImage du launcher) : une roue
 #     liée à une glibc plus récente ne s'ouvrirait pas sur les systèmes que l'AppImage vise.
 #
 # Chaque roue est installée puis appelée avant d'être publiée, et porte son attestation de
 # provenance signée (Sigstore) : qui la vérifie sait de quel commit et de quel workflow elle sort.
-# `SHA256SUMS` donne l'empreinte de chaque fichier ; le launcher fige celle de sa roue dans son
-# propre dépôt et refuse toute autre.
+# `SHA256SUMS` donne l'empreinte de chaque fichier. Le launcher ne prend pas encore ces roues : il
+# construit sa propre copie des lecteurs (son dossier `rust/`).
 #
 # Lancé à la main (Actions → release → Run workflow), ou par une PR qui la touche : build d'essai, les deux
 # roues jointes au run, sans attestation ni release.
@@ -33,7 +33,7 @@ concurrency:
 
 jobs:
   # Le tag doit dire le numéro que portent les deux manifestes : sinon la roue s'appellerait
-  # autrement que sa release, et le launcher figerait une URL fausse.
+  # autrement que sa release.
   version:
     runs-on: ubuntu-24.04
     timeout-minutes: 5

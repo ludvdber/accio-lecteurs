@@ -39,7 +39,7 @@ jobs:
       - name: Tests
         run: cargo test -p accio-lecteurs --locked
 
-  # Les dépendances (celles de PyO3 : la bibliothèque n'en a aucune) : failles connues (RustSec),
+  # Les dépendances (sha2 pour la bibliothèque, PyO3 pour le module Python) : failles connues (RustSec),
   # licences compatibles avec la GPL-3.0, crates.io seul (deny.toml). Le lundi aussi, pour une
   # faille publiée depuis le dernier push. Binaire publié par cargo-deny, vérifié par empreinte.
   deny:
@@ -62,7 +62,28 @@ jobs:
       - name: cargo deny check
         run: cargo deny --locked check
 
-  # Le module Python `accio_lecteurs` tel que le launcher l'importe : roue abi3 construite par
+  docs:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: ludvdber/AccioLauncher
+          path: launcher
+          persist-credentials: false
+      # Liens internes, chemins et commandes cités : le vérificateur du launcher, une seule copie.
+      - name: Vérifier les documents
+        run: |
+          if [[ -f launcher/tools/verifier_docs.py ]]; then
+            python3 launcher/tools/verifier_docs.py .
+          else
+            echo "::warning::launcher/tools/verifier_docs.py absent : documents non vérifiés"
+          fi
+
+  # Le module Python `accio_lecteurs` : roue abi3 construite par
   # maturin (figé par empreinte), installée, puis appelée une fois.
   python:
     strategy:
