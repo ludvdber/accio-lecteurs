@@ -73,3 +73,24 @@ path = "fuzz_targets/ccd.rs"
 test = false
 doc = false
 bench = false
+
+[[bin]]
+name = "archives_ea"
+path = "fuzz_targets/archives_ea.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "shpi"
+path = "fuzz_targets/shpi.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "banque_ea"
+path = "fuzz_targets/banque_ea.rs"
+test = false
+doc = false
+bench = false

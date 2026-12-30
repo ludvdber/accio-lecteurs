@@ -1,6 +1,6 @@
 # Images · Images
 
-Modules `dxt` (HP3 à HP6) et `palette` (HP1 à HP3). Les deux rendent des pixels B V R A, l'ordre de `QImage.Format_ARGB32` en mémoire. · Both return B G R A pixels, the in-memory order of `QImage.Format_ARGB32`.
+Modules `dxt` (HP3 à HP6), `shpi` (HP4 à HP6) et `palette` (HP1 à HP3). Tous rendent des pixels B V R A, l'ordre de `QImage.Format_ARGB32` en mémoire. · All return B G R A pixels, the in-memory order of `QImage.Format_ARGB32`.
 
 ## FR
 
@@ -14,7 +14,7 @@ Côtés multiples de 4 ; un bloc par carré de 4 × 4 pixels, ligne de blocs apr
 
 ### Blocs SHPI d'EA (HP4 à HP6)
 
-Lus aujourd'hui par le launcher ; le lecteur Rust viendra ici.
+Cherchés dans un flux quelconque. Seules les images DXT sont décodées, au niveau de mip demandé ; les images à palette sont seulement nommées.
 
 | Position | Sens |
 |---|---|
@@ -41,7 +41,7 @@ Sides are multiples of 4; one block per 4 × 4 pixel square, row of blocks after
 
 ### EA SHPI blocks (HP4 to HP6)
 
-Read by the launcher today; the Rust reader will come here.
+Searched for in any stream. Only DXT pictures are decoded, at the requested mip level; palette pictures are only named.
 
 | Offset | Meaning |
 |---|---|

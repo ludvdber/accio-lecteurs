@@ -10,7 +10,10 @@
 | Modèles `SkeletalMesh` · Meshes | HP1–HP3 | [modeles_unreal.md](modeles_unreal.md) | `maillages_ue`, `peau` |
 | Animations `Animation`, `MeshAnimation` | HP1–HP3 | [animations_unreal.md](animations_unreal.md) | `ue` |
 | Modèles FPM d'EA · EA FPM models | HP5, HP6 | [fpm.md](fpm.md) | `fpm` |
-| Images SHPI, DXT1, DXT5, palettes · Images | HP1–HP6 | [images.md](images.md) | `dxt`, `palette` |
+| Images SHPI, DXT1, DXT5, palettes · Images | HP1–HP6 | [images.md](images.md) | `shpi`, `dxt`, `palette` |
+| Archives BIG, flux SCHl · Archives, streams | HP4–HP6 | [archives_ea.md](archives_ea.md) | `big`, `schl` |
+| Banques BNKl, EA-XA · Sound banks | HP4 | [banques_ea.md](banques_ea.md) | `banque_ea` |
+| Cinématiques VP6 · VP6 movies | HP4–HP8 | [vp6.md](vp6.md) | `vp6` |
 | Partie de Quidditch · Quidditch save | Quidditch | [partie_qwc.md](partie_qwc.md) | `partie_qwc` |
 | Textes et cartes de Quidditch · Quidditch texts and cards | Quidditch | [ccd.md](ccd.md) | `ccd` |
 
