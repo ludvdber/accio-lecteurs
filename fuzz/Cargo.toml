@@ -75,6 +75,13 @@ doc = false
 bench = false
 
 [[bin]]
+name = "modeles_qwc"
+path = "fuzz_targets/modeles_qwc.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
 name = "archives_ea"
 path = "fuzz_targets/archives_ea.rs"
 test = false

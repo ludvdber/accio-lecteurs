@@ -20,6 +20,7 @@ use lecteurs::fpm::Modele;
 use lecteurs::installshield;
 use lecteurs::iso;
 use lecteurs::maillages_ue;
+use lecteurs::modeles_qwc;
 use lecteurs::objets_ue::{self, Brute, Lue, Propriete, Valeur};
 use lecteurs::partie_qwc::Partie as PartieQwc;
 use lecteurs::parties;
@@ -886,6 +887,52 @@ fn images_ccd<'py>(
     Ok(images.into_iter().map(|i| (i.nom, i.largeur, i.hauteur, PyBytes::new(py, &i.bvra))).collect())
 }
 
+/// Matériaux (nom de texture), faces, influences, images `(nom, largeur, hauteur, B V R A)`.
+type ModeleQwc<'py> = (Vec<String>, Vec<FaceUe>, Vec<InfluenceUe>, Vec<(String, usize, usize, Bound<'py, PyBytes>)>);
+
+/// Le `rang`-ième joueur d'une équipe de Quidditch (`teams/*.ccd`), balai compris ; None s'il n'y en a pas tant.
+/// Chaque point tient à un os du squelette (voir [`mouvements_qwc`]) : son influence le place.
+#[pyfunction]
+fn modele_qwc<'py>(py: Python<'py>, donnees: &[u8], rang: usize) -> PyResult<Option<ModeleQwc<'py>>> {
+    let modele = py.detach(|| modeles_qwc::modele(&ccd::ouvrir(donnees)?, rang)).map_err(valeur_erreur)?;
+    Ok(modele.map(|m| {
+        let images = m.textures.into_iter().map(|i| (i.nom, i.largeur, i.hauteur, PyBytes::new(py, &i.bvra)));
+        let images = images.collect();
+        (m.materiaux, faces_ue(&m.faces), influences_ue(&m.influences), images)
+    }))
+}
+
+/// Un mouvement de Quidditch : nom, nombre d'images, cadence, pistes `(rang de l'os, clés)`.
+type MouvementQwc<'py> = (String, usize, f64, Vec<(usize, ClesPy<'py>)>);
+
+/// Le squelette de `os` os (`root/Anims.ccd`), en `(nom, rang du parent)`, et les mouvements demandés que le
+/// fichier contient, leurs clés décodées.
+#[pyfunction]
+#[allow(clippy::type_complexity)]
+fn mouvements_qwc<'py>(
+    py: Python<'py>,
+    donnees: &[u8],
+    os: usize,
+    noms: Vec<String>,
+) -> PyResult<(Vec<(String, usize)>, Vec<MouvementQwc<'py>>)> {
+    let (squelette, lus) = py
+        .detach(|| {
+            let ouvert = ccd::ouvrir(donnees)?;
+            Ok((modeles_qwc::squelette(&ouvert, os)?, modeles_qwc::mouvements(&ouvert, &noms)?))
+        })
+        .map_err(valeur_erreur)?;
+    let squelette = squelette.ok_or_else(|| PyValueError::new_err("squelette introuvable"))?;
+    let mouvements = lus
+        .into_iter()
+        .flatten()
+        .map(|m| {
+            let (rangs, cles): (Vec<_>, Vec<_>) = m.pistes.into_iter().unzip();
+            Ok((m.nom, m.images, m.cadence, rangs.into_iter().zip(cles_py(py, cles)?).collect()))
+        })
+        .collect::<PyResult<_>>()?;
+    Ok((squelette.into_iter().map(|o| (o.nom, o.parent)).collect(), mouvements))
+}
+
 type FicheHp4 = (usize, String, String, String, i32, i32);
 
 /// Les emplacements occupés de HP4 : `(numéro, nom, jour, heure, rang, boucliers)`.
@@ -983,6 +1030,8 @@ fn accio_lecteurs(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_function(wrap_pyfunction!(table_sons_ea, m)?)?;
     m.add_function(wrap_pyfunction!(textes_ccd, m)?)?;
     m.add_function(wrap_pyfunction!(images_ccd, m)?)?;
+    m.add_function(wrap_pyfunction!(modele_qwc, m)?)?;
+    m.add_function(wrap_pyfunction!(mouvements_qwc, m)?)?;
     m.add_class::<Peau>()?;
     m.add_class::<ImageIso>()?;
     m.add_class::<Cabinet>()?;

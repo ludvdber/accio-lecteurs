@@ -103,7 +103,7 @@ pub fn textes(ouvert: &[u8], empreintes: &[u32]) -> Resultat<Vec<Option<String>>
     trouves.into_iter().map(|t| t.map(lire).transpose()).collect()
 }
 
-/// Une illustration en B V R A, opaque.
+/// Une image en B V R A.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Image {
     pub nom: String,
@@ -112,7 +112,7 @@ pub struct Image {
     pub bvra: Vec<u8>,
 }
 
-/// Toutes les illustrations du fichier ouvert, réduites `reduction` fois (la moyenne de chaque carré).
+/// Toutes les illustrations du fichier ouvert, opaques, réduites `reduction` fois (la moyenne de chaque carré).
 pub fn images(ouvert: &[u8], reduction: usize) -> Resultat<Vec<Image>> {
     if !(1..=16).contains(&reduction) {
         return erreur("réduction entre 1 et 16");
@@ -138,7 +138,16 @@ pub fn images(ouvert: &[u8], reduction: usize) -> Resultat<Vec<Image>> {
     Ok(out)
 }
 
-fn image(o: &Octets<'_>, reduction: usize) -> Resultat<Image> {
+/// Les blocs d'un `SHPI` : la taille, un indice par pixel, la palette (B V R A) et le nom.
+struct Blocs<'a> {
+    nom: String,
+    largeur: usize,
+    hauteur: usize,
+    pixels: &'a [u8],
+    palette: [[u8; 4]; 256],
+}
+
+fn blocs<'a>(o: &'a Octets<'_>) -> Resultat<Blocs<'a>> {
     let mut p = o.u32(20)?;
     let (mut taille, mut pixels, mut palette, mut nom) = ((0, 0), None, None, String::new());
     loop {
@@ -152,13 +161,17 @@ fn image(o: &Octets<'_>, reduction: usize) -> Resultat<Image> {
                 }
                 pixels = Some(o.tranche(plus(p, 16)?, taille.0 * taille.1)?);
             }
-            0x2A => {
-                let c = o.tranche(plus(p, 16)?, 1024)?;
-                palette = Some(c.chunks_exact(4).map(|c| [c[0], c[1], c[2]]).collect::<Vec<_>>());
-            }
-            0x24 => {
-                let c = o.tranche(plus(p, 16)?, 768)?;
-                palette = Some(c.chunks_exact(3).map(|c| [c[2], c[1], c[0]]).collect::<Vec<_>>());
+            0x2A | 0x24 => {
+                let nombre = usize::from(o.u16(plus(p, 4)?)?);
+                if nombre > 256 {
+                    return erreur("palette démesurée");
+                }
+                let pas = if code == 0x2A { 4 } else { 3 };
+                let mut couleurs = [[0, 0, 0, u8::MAX]; 256];
+                for (couleur, c) in couleurs.iter_mut().zip(o.tranche(plus(p, 16)?, nombre * pas)?.chunks_exact(pas)) {
+                    *couleur = if code == 0x2A { [c[0], c[1], c[2], c[3]] } else { [c[2], c[1], c[0], u8::MAX] };
+                }
+                palette = Some(couleurs);
             }
             0x70 => nom = o.chaine(plus(p, 4)?)?,
             _ => {}
@@ -171,7 +184,32 @@ fn image(o: &Octets<'_>, reduction: usize) -> Resultat<Image> {
     let (Some(pixels), Some(palette)) = (pixels, palette) else {
         return erreur("image sans pixels ou sans palette");
     };
-    let (largeur, hauteur) = (taille.0 / reduction, taille.1 / reduction);
+    Ok(Blocs { nom, largeur: taille.0, hauteur: taille.1, pixels, palette })
+}
+
+/// Les images d'un fichier ouvert qui portent un de ces noms, entières, avec leur transparence ; les `SHPI` s'y
+/// cherchent partout, un fichier d'équipe les mêlant aux modèles.
+pub(crate) fn images_nommees(ouvert: &[u8], noms: &[String]) -> Resultat<Vec<Image>> {
+    let o = Octets(ouvert);
+    let mut out: Vec<Image> = Vec::new();
+    let mut p = 0;
+    while let Some(ecart) = ouvert.get(p..).and_then(|z| z.windows(4).position(|f| f == b"SHPI")) {
+        p += ecart;
+        let taille = o.u32(plus(p, 4)?)?.max(24);
+        if let Ok(b) = o.tranche(p, taille).map(Octets).as_ref().map_err(Clone::clone).and_then(blocs) {
+            if noms.contains(&b.nom) && out.iter().all(|i| i.nom != b.nom) {
+                let bvra = b.pixels.iter().flat_map(|&i| b.palette[usize::from(i)]).collect();
+                out.push(Image { nom: b.nom, largeur: b.largeur, hauteur: b.hauteur, bvra });
+            }
+        }
+        p += 4;
+    }
+    Ok(out)
+}
+
+fn image(o: &Octets<'_>, reduction: usize) -> Resultat<Image> {
+    let b = blocs(o)?;
+    let (largeur, hauteur) = (b.largeur / reduction, b.hauteur / reduction);
     if largeur == 0 || hauteur == 0 {
         return erreur("image vide");
     }
@@ -181,9 +219,9 @@ fn image(o: &Octets<'_>, reduction: usize) -> Resultat<Image> {
         for x in 0..largeur {
             let mut somme = [0usize; 3];
             for j in 0..reduction {
-                let debut = (y * reduction + j) * taille.0 + x * reduction;
-                for &i in &pixels[debut..debut + reduction] {
-                    let c = palette[usize::from(i)];
+                let debut = (y * reduction + j) * b.largeur + x * reduction;
+                for &i in &b.pixels[debut..debut + reduction] {
+                    let c = b.palette[usize::from(i)];
                     (0..3).for_each(|k| somme[k] += usize::from(c[k]));
                 }
             }
@@ -191,7 +229,7 @@ fn image(o: &Octets<'_>, reduction: usize) -> Resultat<Image> {
             bvra.push(u8::MAX);
         }
     }
-    Ok(Image { nom, largeur, hauteur, bvra })
+    Ok(Image { nom: b.nom, largeur, hauteur, bvra })
 }
 
 #[cfg(test)]
@@ -222,7 +260,8 @@ mod tests {
         d.extend([2, 0, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0]);
         d.extend([0, 1, 1, 0]);
         d.extend((u32::try_from(16 + palette.len()).unwrap() << 8 | u32::from(code)).to_le_bytes());
-        d.extend([0; 12]);
+        d.extend([if code == 0x2A { palette.len() / 4 } else { palette.len() / 3 } as u8, 0]);
+        d.extend([0; 10]);
         d.extend(palette);
         d.extend(0x70u32.to_le_bytes());
         d.extend(b"gry_cup\0");
@@ -266,12 +305,8 @@ mod tests {
 
     #[test]
     fn images_des_deux_palettes() {
-        let mut quatre = vec![0u8; 1024];
-        quatre[..8].copy_from_slice(&[10, 20, 30, 0, 50, 60, 70, 0]);
-        let mut trois = vec![0u8; 768];
-        trois[..6].copy_from_slice(&[30, 20, 10, 70, 60, 50]);
-        let mut d = shpi(0x2A, &quatre);
-        d.extend(shpi(0x24, &trois));
+        let mut d = shpi(0x2A, &[10, 20, 30, 0, 50, 60, 70, 128]);
+        d.extend(shpi(0x24, &[30, 20, 10, 70, 60, 50]));
         let pleines = images(&d, 1).unwrap();
         assert_eq!(pleines[0].nom, "gry_cup");
         assert_eq!(pleines[0].bvra, [10, 20, 30, 255, 50, 60, 70, 255, 50, 60, 70, 255, 10, 20, 30, 255]);
@@ -279,5 +314,10 @@ mod tests {
         assert_eq!(images(&d, 2).unwrap()[0].bvra, [30, 40, 50, 255]);
         assert!(images(&d[..d.len() - 9], 1).is_err());
         assert!(images(&d, 0).is_err());
+        d.splice(0..0, *b"FPM1");
+        let nommees = images_nommees(&d, &["gry_cup".into()]).unwrap();
+        assert_eq!(nommees.len(), 1);
+        assert_eq!(nommees[0].bvra, [10, 20, 30, 0, 50, 60, 70, 128, 50, 60, 70, 128, 10, 20, 30, 0]);
+        assert!(images_nommees(&d, &["autre".into()]).unwrap().is_empty());
     }
 }

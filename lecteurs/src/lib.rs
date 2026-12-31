@@ -19,6 +19,7 @@ pub mod fpm;
 pub mod installshield;
 pub mod iso;
 pub mod maillages_ue;
+pub mod modeles_qwc;
 pub mod objets_ue;
 pub mod palette;
 pub mod paquet_ue;
