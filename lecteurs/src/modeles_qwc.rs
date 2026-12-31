@@ -9,8 +9,9 @@
 //! - une banque : les clés, puis un répertoire de mouvements nommés ; rotations en angles x, y, z sur 16 bits,
 //!   positions sur 16 bits, une image par clé.
 //!
-//! Tout sort dans le repère de la visionneuse (X devant, Y à gauche, Z en haut) : (x, y, z) du fichier → (z, x, y),
-//! et les rotations conjuguées, comme [`crate::peau`] les prend.
+//! Tout sort dans le repère de la visionneuse (X devant, Y à gauche, Z en haut). Le jeu a X à DROITE, Y en haut, Z
+//! devant : (x, y, z) du fichier → (z, −x, y), les faces changent de sens, et les rotations sortent conjuguées, comme
+//! [`crate::peau`] les prend. Sans ce signe, tout est en miroir : « Nimbus 2000 » se lit à l'envers.
 
 use crate::ccd::{self, Image};
 use crate::fpm::bande;
@@ -136,12 +137,12 @@ impl Modele {
             }
             let os = usize::from(d.u8(plus(palette, 1 + rang)?)?);
             let [x, y, z] = [d.f32(p)?, d.f32(p + 4)?, d.f32(p + 8)?].map(f64::from);
-            self.influences.push(Influence { point: premier + k, os, poids: 1.0, local: [z, x, y] });
+            self.influences.push(Influence { point: premier + k, os, poids: 1.0, local: [z, -x, y] });
             uv.push([d.f32(p + 24)?, d.f32(p + 28)?].map(f64::from));
         }
         let suite = (0..nb_indices).map(|k| d.u16(case(indices, 2, k)?)).collect::<Resultat<Vec<u16>>>()?;
-        for t in bande(&suite) {
-            let t = t.map(usize::from);
+        for [a, b, c] in bande(&suite) {
+            let t = [a, c, b].map(usize::from);
             if t.iter().any(|&i| i >= nb_sommets) {
                 return erreur("FPM1 : indice hors du sous-maillage");
             }
@@ -299,7 +300,7 @@ fn reunir(rotations: &Courbe, positions: &Courbe, cadence: f64) -> Cles {
             .map(|&t| {
                 let [x, y, z] =
                     valeur(&positions.cles, t, [0.0; 3], |a, b, k| [0, 1, 2].map(|i| a[i] + (b[i] - a[i]) * k));
-                [z, x, y]
+                [z, -x, y]
             })
             .collect(),
         images.iter().map(|&t| f64::from(t) / cadence).collect(),
@@ -313,8 +314,9 @@ fn tour([x, y, z]: Point) -> Quat {
         q[k] = (angle / 2.0).sin();
         q
     };
-    // x, y, z du fichier sont les axes 1, 2, 0 de la visionneuse
-    conjugue(qmul(qmul(axe(0, z), axe(2, y)), axe(1, x)))
+    // x, y, z du fichier sont les axes −1, 2, 0 de la visionneuse, dont la main est l'autre : les angles changent de
+    // signe, donc deux fois pour x
+    conjugue(qmul(qmul(axe(0, -z), axe(2, -y)), axe(1, x)))
 }
 
 fn melange(a: Quat, b: Quat, k: f64) -> Quat {
@@ -422,9 +424,9 @@ mod tests {
         let m = modele(&d, 0).unwrap().unwrap();
         assert_eq!(m.materiaux, ["mat"]);
         assert_eq!(m.influences.iter().map(|i| i.os).collect::<Vec<_>>(), [9, 5, 5, 5]);
-        assert_eq!(m.influences[1].local, [3.0, 1.0, 2.0]);
-        assert_eq!(m.faces.iter().map(|f| f.sommets).collect::<Vec<_>>(), [[0, 1, 2], [1, 3, 2]]);
-        assert_eq!(m.faces[0].uv[2], [0.25, 0.5]);
+        assert_eq!(m.influences[1].local, [3.0, -1.0, 2.0]);
+        assert_eq!(m.faces.iter().map(|f| f.sommets).collect::<Vec<_>>(), [[0, 2, 1], [1, 2, 3]]);
+        assert_eq!(m.faces[0].uv[1], [0.25, 0.5]);
     }
 
     #[test]
@@ -468,8 +470,8 @@ mod tests {
         // Z du fichier est l'axe X de la visionneuse ; un demi-quart de tour à mi-chemin, conjugué
         let demi = std::f64::consts::FRAC_PI_8;
         assert!(proche(&rotations[0], &[0.0, 0.0, 0.0, 1.0]));
-        assert!(proche(&rotations[1], &[-demi.sin(), 0.0, 0.0, demi.cos()]));
-        assert!(proche(&positions[0], &[0.5, 1.0, 0.0]) && positions[0] == positions[2]);
+        assert!(proche(&rotations[1], &[demi.sin(), 0.0, 0.0, demi.cos()]));
+        assert!(proche(&positions[0], &[0.5, -1.0, 0.0]) && positions[0] == positions[2]);
     }
 
     #[test]

@@ -6,7 +6,7 @@ Module `modeles_qwc` (Coupe du Monde de Quidditch, 2003). · Module `modeles_qwc
 
 Les équipes sont dans `teams/*.ccd`, un modèle par joueur, balai compris : batteur 1, batteur 2, poursuiveurs 1 à 3, gardien, attrapeur. Le squelette et les mouvements communs sont dans `root/Anims.ccd`. Le conteneur est celui de [ccd.md](ccd.md) ; une fois ouvert, le fichier est une suite de blocs `SHPI` (les textures), `FPM1` (les modèles), `skl1` (les squelettes) et de banques de mouvements.
 
-Toutes les valeurs sont en petit-boutiste. Le jeu a Y en haut et regarde +Z ; le lecteur rend X devant, Y à gauche, Z en haut : (x, y, z) → (z, x, y).
+Toutes les valeurs sont en petit-boutiste. Le jeu a X à droite, Y en haut et regarde +Z ; le lecteur rend X devant, Y à gauche, Z en haut : (x, y, z) → (z, −x, y). Le repère change de main, donc les faces changent de sens.
 
 **`FPM1`** (positions comptées depuis le début du bloc)
 
@@ -41,7 +41,7 @@ Douze octets après les tables, les échelles (f32) : celle des rotations et son
 
 Teams are in `teams/*.ccd`, one model per player, broom included: beater 1, beater 2, chasers 1 to 3, keeper, seeker. The shared skeleton and movements are in `root/Anims.ccd`. The container is the one in [ccd.md](ccd.md); once opened, the file is a run of `SHPI` (textures), `FPM1` (models), `skl1` (skeletons) and movement banks.
 
-All values are little-endian. The game has Y up and looks towards +Z; the reader returns X forward, Y left, Z up: (x, y, z) → (z, x, y).
+All values are little-endian. The game has X to the right, Y up and looks towards +Z; the reader returns X forward, Y left, Z up: (x, y, z) → (z, −x, y). Handedness changes, so faces are wound the other way.
 
 **`FPM1`** (offsets from the start of the block)
 
