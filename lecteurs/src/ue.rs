@@ -413,7 +413,7 @@ pub fn cles_ue1(
 
 /// Les clés des pistes d'un mouvement de HP3, en clair : rotations (`FQuat`), positions, temps en
 /// images divisés par `cadence`. La piste de la racine (`racines`) reçoit le redressement du modèle,
-/// les autres positions l'échelle.
+/// les autres positions l'échelle, et toutes son miroir.
 pub fn cles_ue2(
     donnees: &[u8],
     pistes: &[PisteUe2],
@@ -426,7 +426,6 @@ pub fn cles_ue2(
     }
     let d = Octets(donnees);
     let reel = |p: usize, k: usize| -> Resultat<f64> { Ok(f64::from(d.f32(plus(p, 4 * k)?)?)) };
-    let k = repere.echelle;
     pistes
         .iter()
         .zip(racines)
@@ -435,13 +434,13 @@ pub fn cles_ue2(
             for i in 0..piste.rotations.1 {
                 let p = element(piste.rotations.0, 16, i)?;
                 let q = [reel(p, 0)?, reel(p, 1)?, reel(p, 2)?, reel(p, 3)?];
-                quats.push(if racine { repere.racine(q) } else { q });
+                quats.push(repere.tour(q, racine));
             }
             let mut pos = Vec::new();
             for i in 0..piste.positions.1 {
                 let p = element(piste.positions.0, 12, i)?;
                 let v = [reel(p, 0)?, reel(p, 1)?, reel(p, 2)?];
-                pos.push(if racine { repere.placer(v) } else { v.map(|x| x * k) });
+                pos.push(repere.place(v, racine));
             }
             let temps = (0..piste.temps.1)
                 .map(|i| Ok(reel(element(piste.temps.0, 4, i)?, 0)? / cadence))

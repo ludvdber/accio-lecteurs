@@ -23,11 +23,11 @@ Le flux est un RefPack d'EA : un octet de drapeaux, `0xFB`, la taille ouverte en
 | Code | Contenu |
 |---|---|
 | 0x7B | les pixels, un octet par pixel à +16 ; largeur et hauteur (u16) à +4 et +6 ; 1 024 au plus par côté |
-| 0x2A | palette de 256 couleurs B V R A à +16 |
-| 0x24 | palette de 256 couleurs R V B à +16 |
+| 0x2A | palette B V R A à +16 ; nombre de couleurs (u16, 256 au plus) à +4 |
+| 0x24 | palette R V B à +16 ; nombre de couleurs à +4 |
 | 0x70 | le nom de l'image à +4, fini par un zéro |
 
-L'image rendue est en B V R A, opaque.
+Les illustrations sortent en B V R A, opaques. Les textures des joueurs ([modeles_qwc.md](modeles_qwc.md)) ont la même forme et gardent leur transparence.
 
 ## EN
 
@@ -50,8 +50,8 @@ The stream is EA's RefPack: a flags byte, `0xFB`, the opened size in big-endian 
 | Code | Content |
 |---|---|
 | 0x7B | the pixels, one byte each from +16; width and height (u16) at +4 and +6; 1,024 at most per side |
-| 0x2A | palette of 256 B G R A colours from +16 |
-| 0x24 | palette of 256 R G B colours from +16 |
+| 0x2A | B G R A palette from +16; number of colours (u16, 256 at most) at +4 |
+| 0x24 | R G B palette from +16; number of colours at +4 |
 | 0x70 | the picture's name from +4, zero-terminated |
 
-The returned picture is B G R A, opaque.
+Card pictures come out as B G R A, opaque. The players' textures ([modeles_qwc.md](modeles_qwc.md)) have the same shape and keep their transparency.

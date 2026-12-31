@@ -188,6 +188,18 @@ def images_ccd(donnees: bytes, reduction: int) -> list[tuple[str, int, int, byte
     """Les illustrations d'un groupe de cartes (`VCPC*.ccd`) : (nom, largeur, hauteur, B V R A opaque), réduites
     `reduction` fois (1 à 16) ; ValueError hors format."""
 
+def modele_qwc(donnees: bytes, rang: int) -> tuple[
+        list[str], list[Face], list[Influence], list[tuple[str, int, int, bytes]]] | None:
+    """Le `rang`-ième joueur d'une équipe de Quidditch (`teams/*.ccd`), balai compris : matériaux (nom de texture),
+    faces, influences (une par point : le point dans le repère de son os), images (nom, largeur, hauteur,
+    B V R A) ; None s'il n'y en a pas tant, ValueError hors format."""
+
+def mouvements_qwc(donnees: bytes, os: int, noms: list[str]) -> tuple[
+        list[tuple[str, int]], list[tuple[str, int, float, list[tuple[int, Cles]]]]]:
+    """Le squelette de `os` os de `root/Anims.ccd` (nom, rang du parent) et ceux des mouvements demandés que le
+    fichier contient : nom, nombre d'images, cadence, pistes (rang de l'os, clés décodées) ; ValueError hors
+    format."""
+
 def entrees_big(chemin: str | os.PathLike[str]) -> list[tuple[str, int, int]] | None:
     """Les entrées d'une archive EA « BIGF » ou « BIG4 » : (nom tel quel, début, taille), dans l'ordre de la table,
     sans vérifier qu'elles tiennent dans l'archive ; None pour un autre fichier, OSError s'il ne s'ouvre pas."""

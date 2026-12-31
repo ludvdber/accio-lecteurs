@@ -135,8 +135,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        cible: [tables_ue, maillages_ue, animations_ue, fpm, dxt, peau, partie_qwc, ccd, archives_ea, shpi, banque_ea, iso,
-                installshield, objets_ue, strm, parties, textes_ea]
+        cible: [tables_ue, maillages_ue, animations_ue, fpm, dxt, peau, partie_qwc, ccd, modeles_qwc, archives_ea, shpi, banque_ea,
+                iso, installshield, objets_ue, strm, parties, textes_ea]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:

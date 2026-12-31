@@ -58,7 +58,8 @@ pub struct MaillageUe1 {
     pub animation: i64,
 }
 
-/// Ce qui passe du fichier au modèle de HP3 : redressement, échelle, origine.
+/// Ce qui passe du fichier au modèle de HP3 : redressement, échelle, origine, puis un miroir. Unreal 2 a Y à
+/// DROITE et la visionneuse à gauche : sans lui, l'écusson de Harry passe à droite et l'os `Body_lHip` aussi.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Repere {
     pub rotation: Quat,
@@ -69,13 +70,27 @@ pub struct Repere {
 impl Repere {
     pub fn placer(&self, v: Point) -> Point {
         let (o, k) = (self.origine, self.echelle);
-        qrot(self.rotation, [(v[0] - o[0]) * k, (v[1] - o[1]) * k, (v[2] - o[2]) * k])
+        miroir(qrot(self.rotation, [(v[0] - o[0]) * k, (v[1] - o[1]) * k, (v[2] - o[2]) * k]))
     }
 
-    /// La rotation écrite d'un os racine, redressée (rotations conjuguées).
-    pub fn racine(&self, rotation: Quat) -> Quat {
-        qmul(rotation, conjugue(self.rotation))
+    /// La rotation écrite d'un os, celle de la racine redressée (rotations conjuguées).
+    pub fn tour(&self, rotation: Quat, racine: bool) -> Quat {
+        let [x, y, z, w] = if racine { qmul(rotation, conjugue(self.rotation)) } else { rotation };
+        [-x, y, -z, w]
     }
+
+    /// La place écrite d'un os : la racine dans le modèle, les autres dans leur parent, à l'échelle.
+    pub fn place(&self, v: Point, racine: bool) -> Point {
+        if racine {
+            self.placer(v)
+        } else {
+            miroir(v.map(|x| x * self.echelle))
+        }
+    }
+}
+
+fn miroir([x, y, z]: Point) -> Point {
+    [x, -y, z]
 }
 
 /// Un modèle de HP3, debout, en pose de référence, l'origine nulle et l'échelle 1.
@@ -376,18 +391,19 @@ impl MaillageUe2 {
         let points = elements(t_points, 12, |p| Ok(repere.placer([f(p)?, f(p + 4)?, f(p + 8)?])))?;
         let coins = elements(t_coins, 10, |p| Ok((u(p)?, [f(p + 2)?, f(p + 6)?])))?;
         let brutes = elements(t_faces, 8, |p| Ok(([u(p)?, u(p + 2)?, u(p + 4)?], usize::from(d.u8(p + 6)?))))?;
-        let faces = faces(&brutes, &coins, materiaux.len(), points.len())?;
+        let mut faces = faces(&brutes, &coins, materiaux.len(), points.len())?;
+        for f in &mut faces {
+            // le miroir a retourné leur sens
+            f.sommets.swap(1, 2);
+            f.uv.swap(1, 2);
+        }
         // La racine reçoit le redressement ; les positions des enfants suivent l'échelle.
         let os: Vec<OsLu> = bruts
             .iter()
             .enumerate()
             .map(|(rang, &OsLu { nom, os: o })| {
-                let os = if rang == 0 {
-                    Os { rotation: repere.racine(o.rotation), position: repere.placer(o.position), ..o }
-                } else {
-                    Os { position: o.position.map(|x| x * k), ..o }
-                };
-                OsLu { nom, os }
+                let (rotation, position) = (repere.tour(o.rotation, rang == 0), repere.place(o.position, rang == 0));
+                OsLu { nom, os: Os { rotation, position, ..o } }
             })
             .collect();
         let squelette: Vec<Os> = os.iter().map(|o| o.os).collect();
@@ -570,5 +586,19 @@ mod tests {
             let v = qrot(q, de);
             assert!(v.iter().zip(vers).all(|(a, b)| (a - b).abs() < 1e-9), "{de:?} → {v:?}");
         }
+        // Le miroir, d'accord entre points et os : l'enfant tombe au même endroit par la pose et par `placer`.
+        let repere = Repere { rotation: q, echelle: 2.0, origine: [0.0; 3] };
+        let tour = redressement(3000, 5000, 7000);
+        let (racine, enfant) = ([1.0, 2.0, 3.0], [4.0, 5.0, 6.0]);
+        let os = |rang: usize, rotation, v| Os {
+            rotation: repere.tour(rotation, rang == 0),
+            position: repere.place(v, rang == 0),
+            parent: 0,
+        };
+        let pose = monde(&[os(0, tour, racine), os(1, tour, enfant)], |_| None, |_| None);
+        let local = qrot(conjugue(tour), enfant);
+        let attendu = repere.placer([0, 1, 2].map(|i| racine[i] + local[i]));
+        assert!(pose[1].1.iter().zip(attendu).all(|(a, b)| (a - b).abs() < 1e-9), "{:?} {attendu:?}", pose[1]);
+        assert!(repere.placer([1.0, 0.0, 0.0])[1] * qrot(q, [1.0, 0.0, 0.0])[1] < 0.0);
     }
 }

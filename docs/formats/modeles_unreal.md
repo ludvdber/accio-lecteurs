@@ -24,7 +24,7 @@ Chacun de ces tableaux est « paresseux ». Suivent les mêmes tableaux dans l'a
 
 **Os** (les deux versions) : nom, drapeaux, rotation, position, longueur, taille, nombre d'enfants, parent. Chaque parent doit être dans le squelette.
 
-**Repère.** HP3 range le haut en −Y. La rotation d'origine (`RotOrigin`, un `FRotator` : un demi-tour vaut 32 768) le remet debout, appliquée comme le moteur : vecteur ligne × matrice. L'échelle et l'origine sont appliquées d'avance : le modèle rendu a l'origine nulle et l'échelle 1.
+**Repère.** HP3 range le haut en −Y. La rotation d'origine (`RotOrigin`, un `FRotator` : un demi-tour vaut 32 768) le remet debout, appliquée comme le moteur : vecteur ligne × matrice. L'échelle et l'origine sont appliquées d'avance : le modèle rendu a l'origine nulle et l'échelle 1. Unreal 2 a Y à droite, la visionneuse à gauche : le lecteur change le signe de Y (points, os, clés) et le sens des faces, sinon l'écusson des élèves passe du côté droit.
 
 **Pose** (`peau`) : toutes les rotations écrites se prennent conjuguées, racine comprise. Un point qu'aucun os ne porte garde sa place de repos.
 
@@ -52,7 +52,7 @@ Each of these arrays is "lazy". The same arrays follow in the old format, then 8
 
 **Bones** (both versions): name, flags, rotation, position, length, size, child count, parent. Every parent must be in the skeleton.
 
-**Axes.** HP3 stores up as −Y. The origin rotation (`RotOrigin`, an `FRotator`: half a turn is 32,768) stands it up, applied as the engine does: row vector × matrix. Scale and origin are applied beforehand: the returned model has a zero origin and a scale of 1.
+**Axes.** HP3 stores up as −Y. The origin rotation (`RotOrigin`, an `FRotator`: half a turn is 32,768) stands it up, applied as the engine does: row vector × matrix. Scale and origin are applied beforehand: the returned model has a zero origin and a scale of 1. Unreal 2 has Y to the right, the viewer to the left: the reader flips the sign of Y (points, bones, keys) and the winding of faces, otherwise the pupils' crest moves to the right side.
 
 **Posing** (`peau`): every stored rotation is taken conjugated, root included. A point no bone holds keeps its rest position.
 

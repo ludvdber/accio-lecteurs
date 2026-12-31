@@ -22,5 +22,6 @@
 | Images de disque · Disc images | HP1–HP7 | [iso.md](iso.md) | `iso` |
 | Cabinets InstallShield · InstallShield cabinets | HP1, HP2 | [installshield.md](installshield.md) | `installshield` |
 | Textes et cartes de Quidditch · Quidditch texts and cards | Quidditch | [ccd.md](ccd.md) | `ccd` |
+| Joueurs de Quidditch · Quidditch players | Quidditch | [modeles_qwc.md](modeles_qwc.md) | `modeles_qwc` |
 
 Un champ dont vous avez trouvé le sens, ou un fichier qui ne se lit pas comme écrit ici : ouvrez un ticket. · A field whose meaning you found, or a file that does not read as written here: open an issue.
